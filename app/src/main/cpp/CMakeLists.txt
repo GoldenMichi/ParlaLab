@@ -11,3 +11,7 @@ target_compile_definitions(parlaphone PRIVATE HAVE_CONFIG_H)
 target_compile_options(parlaphone PRIVATE -O2 -fvisibility=hidden -w)
 target_link_options(parlaphone PRIVATE -Wl,-z,max-page-size=16384)
 target_link_libraries(parlaphone PRIVATE m)
+if (ANDROID)
+    # PocketSphinx escribe sus avisos en el registro del sistema
+    target_link_libraries(parlaphone PRIVATE log)
+endif ()
