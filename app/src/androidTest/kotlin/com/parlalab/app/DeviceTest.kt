@@ -55,7 +55,7 @@ class DeviceTest {
     private fun shot(name: String) {
         screen.waitForIdle()
         val folder = File(app.getExternalFilesDir(null), "shots").apply { mkdirs() }
-        instrumentation.uiAutomation.takeScreenshot()?.let { image -> File(folder, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 90, it) } }
+        instrumentation.uiAutomation.takeScreenshot()?.let { image -> File(folder, "$name.jpg").outputStream().use { Bitmap.createScaledBitmap(image, 450, 450 * image.height / image.width, true).compress(Bitmap.CompressFormat.JPEG, 72, it) } }
     }
 
     private fun waitFor(text: String, seconds: Long = 90) = try {
@@ -83,6 +83,9 @@ class DeviceTest {
             assertTrue("$name ${good.overall}", good.overall >= 70)
             assertTrue("$name ${wrong.overall}", wrong.overall < 60)
         }
+        val hearing = container.speech.hearing!!
+        assertEquals("i eat eggs with bread and drink coffee", hearing.correct(clip("breakfast"), "i eat eggs with red and drink coffee", listOf("I usually have eggs, bread and a cup of coffee."), Accent.US))
+        assertNull("no inventa lo que no se dijo", hearing.correct(clip("car"), "i usually go to work by car", listOf("I usually go to work by bus."), Accent.US))
         val sink = container.speech.pronunciation.evaluate(clip("sink"), "I think it is true.", Accent.US).words.first { it.word == "think" }
         log("think dicho como sink: ${sink.score} ${sink.phonemes.map { "${it.phoneme}:${it.score}${it.heard?.let { h -> "→$h" } ?: ""}" }}")
         assertEquals("s", sink.phonemes.first().heard)

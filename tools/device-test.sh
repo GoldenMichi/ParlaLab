@@ -7,6 +7,7 @@ adb logcat -c
 adb shell am instrument -w com.parlalab.app.test/androidx.test.runner.AndroidJUnitRunner | tee device-test/resultado.txt
 adb logcat -d > device-test/logcat.txt
 adb pull /sdcard/Android/data/com.parlalab.app/files/shots device-test/ || true
+for f in device-test/shots/*.jpg; do echo "CAPTURA $(basename $f) $(base64 -w0 $f)"; done
 grep ParlaTest device-test/logcat.txt
 grep -E "FATAL EXCEPTION|AndroidRuntime" -A 15 device-test/logcat.txt | head -60
 grep -q "^OK (" device-test/resultado.txt

@@ -7,6 +7,7 @@ import com.parlalab.app.data.ProgressRepository
 import com.parlalab.app.data.SettingsRepository
 import com.parlalab.app.speech.*
 import com.parlalab.core.model.QaSet
+import com.parlalab.core.phonetics.HearingCheck
 import com.parlalab.core.phonetics.PhoneticEvaluator
 import com.parlalab.core.practice.PracticeSettings
 import com.parlalab.core.practice.QaConfig
@@ -44,15 +45,17 @@ class AppContainer(context: Context, recorder: VoiceRecorder? = null) {
 
     private val focus = AudioFocus(context)
     val tts = DeviceTts(context, focus)
+    private val phonetics = PhoneticEvaluator({ models.phonetics() }, { models.dictionary() }, { recording ->
+        withContext(Dispatchers.Default) { Wav.samples(File(recording.path).readBytes()) }
+    })
     val speech = SpeechKit(
         tts = tts,
         recorder = recorder ?: WavRecorder(context, focus) { settings.settings.value.silenceMs },
         stt = VoskRecognizer(models),
-        pronunciation = PhoneticEvaluator({ models.phonetics() }, { models.dictionary() }, { recording ->
-            withContext(Dispatchers.Default) { Wav.samples(File(recording.path).readBytes()) }
-        }),
+        pronunciation = phonetics,
         semantic = LocalSemanticEvaluator({ models.meanings() }, { it in models.dictionary() }),
-        clips = ClipPlayer(focus)
+        clips = ClipPlayer(focus),
+        hearing = HearingCheck(phonetics) { models.dictionary() }
     )
 
     /** Práctica preparada en la pantalla de configuración y pendiente de abrir. */

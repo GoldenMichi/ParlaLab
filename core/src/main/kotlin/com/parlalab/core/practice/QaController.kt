@@ -74,9 +74,11 @@ class QaController(
         enter(QaState.EVALUATE_SEMANTICALLY, Phase.PROCESSING)
         val answers = item.answers.filter { it.isNotBlank() } + added[index].orEmpty()
         // Entre las lecturas más probables del audio, vale la que mejor responde.
-        val (recognized, semantic) = transcript.alternatives.distinct().take(3)
-            .map { it to kit.semantic.evaluate(item.question, answers, it) }
-            .maxWith(compareBy({ (_, r) -> r.failedChecks.isEmpty() }, { (_, r) -> r.score }))
+        val options = transcript.alternatives.distinct().take(3).map { it to kit.semantic.evaluate(item.question, answers, it) }.toMutableList()
+        if (options.none { (_, r) -> r.failedChecks.isEmpty() && r.score >= settings.thresholds.semantic }) {
+            kit.hearing?.correct(recording, transcript.best, answers, settings.accent)?.let { options += it to kit.semantic.evaluate(item.question, answers, it) }
+        }
+        val (recognized, semantic) = options.maxWith(compareBy({ (_, r) -> r.failedChecks.isEmpty() }, { (_, r) -> r.score }))
         enter(QaState.EVALUATE_PRONUNCIATION, Phase.PROCESSING)
         // Se evalúa cómo dijo SUS palabras, no las de la respuesta de referencia.
         val pronunciation = kit.pronunciation.evaluate(recording, recognized, settings.accent)

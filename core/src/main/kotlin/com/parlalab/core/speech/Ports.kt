@@ -3,6 +3,7 @@ package com.parlalab.core.speech
 import com.parlalab.core.model.Accent
 import com.parlalab.core.model.PronunciationResult
 import com.parlalab.core.model.SemanticResult
+import com.parlalab.core.phonetics.HearingCheck
 import com.parlalab.core.model.Speed
 
 /** Situaciones que detienen la práctica sin darla por válida (sección 8). */
@@ -91,5 +92,7 @@ class SpeechKit(
     val stt: SpeechToTextEngine,
     val pronunciation: PronunciationEvaluator,
     val semantic: SemanticAnswerEvaluator,
-    val clips: AudioClipPlayer
+    val clips: AudioClipPlayer,
+    /** Segunda escucha de palabras dudosas en las respuestas libres. */
+    val hearing: HearingCheck? = null
 )

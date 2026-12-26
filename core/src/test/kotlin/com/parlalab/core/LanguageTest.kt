@@ -94,6 +94,18 @@ class LanguageTest {
         assertEquals(0, r.overall); assertTrue(r.words.all { it.error == WordError.OMISSION })
     }
 
+    @Test fun `segunda escucha de una palabra dudosa`() = runBlocking {
+        fun check(scores: Map<String, Int>) = HearingCheck(object : com.parlalab.core.speech.PronunciationEvaluator {
+            override suspend fun evaluate(recording: com.parlalab.core.speech.Recording, referenceText: String, accent: Accent) =
+                PronunciationResult(90, 90, 90, 100, null, referenceText.split(' ').map { WordResult(it, scores[it] ?: 90, WordError.NONE) })
+        }) { dictionary }
+        val audio = com.parlalab.core.speech.Recording("", 0, false)
+        val reference = listOf("I eat bread.")
+        assertEquals("i eat bread", check(mapOf("red" to 80, "bread" to 95)).correct(audio, "i eat red", reference, Accent.US))
+        assertNull("el audio respalda lo transcrito", check(mapOf("red" to 95, "bread" to 80)).correct(audio, "i eat red", reference, Accent.US))
+        assertNull("no se parecen", check(emptyMap()).correct(audio, "i eat rice", reference, Accent.US))
+    }
+
     @Test fun `wav ida y vuelta`() {
         val pcm = shortArrayOf(1, -2, 300, -32768, 32767)
         val bytes = Wav.header(pcm.size * 2, 16_000) + pcm.flatMap { listOf((it.toInt() and 0xFF).toByte(), (it.toInt() shr 8).toByte()) }
