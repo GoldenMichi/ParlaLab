@@ -54,6 +54,7 @@ class DeviceTest {
 
     private fun shot(name: String) {
         screen.waitForIdle()
+        Thread.sleep(700)
         val folder = File(app.getExternalFilesDir(null), "shots").apply { mkdirs() }
         instrumentation.uiAutomation.takeScreenshot()?.let { image -> File(folder, "$name.jpg").outputStream().use { Bitmap.createScaledBitmap(image, 450, 450 * image.height / image.width, true).compress(Bitmap.CompressFormat.JPEG, 72, it) } }
     }

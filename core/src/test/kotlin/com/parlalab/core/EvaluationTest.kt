@@ -54,6 +54,15 @@ class EvaluationTest {
         assertEquals("ruido constante no es voz", EndpointDetector.Status.NO_SPEECH, feed(EndpointDetector(), noise(12000, 900)))
     }
 
+    @Test fun `el silencio no se confunde con ruido`() {
+        val quiet = EndpointDetector()
+        assertEquals(EndpointDetector.Status.NO_SPEECH, feed(quiet, noise(12000, 30)))
+        assertFalse(quiet.noisy)
+        val zeros = EndpointDetector()
+        assertEquals(EndpointDetector.Status.NO_SPEECH, feed(zeros, ShortArray(16 * 12000)))
+        assertFalse(zeros.noisy)
+    }
+
     @Test fun `marca el ambiente ruidoso`() {
         val d = EndpointDetector()
         val background = noise(1500, 1500)

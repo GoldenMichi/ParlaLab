@@ -30,7 +30,7 @@ class EndpointDetector(
     private var speechPeakDb = -90.0
 
     /** Ruido de fondo alto o voz que apenas sobresale de él. */
-    val noisy: Boolean get() = !floorDb.isNaN() && (floorDb > -38 || (status != Status.WAITING && speechPeakDb - floorDb < 12))
+    val noisy: Boolean get() = !floorDb.isNaN() && (floorDb > -38 || (speechPeakDb > -90 && speechPeakDb - floorDb < 12))
 
     /** Volumen del último bloque, de 0 a 1, para el indicador del micrófono. */
     var level = 0f
