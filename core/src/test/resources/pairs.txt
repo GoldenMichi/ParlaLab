@@ -1,0 +1,169 @@
+# + se debe aceptar, - se debe rechazar | pregunta | referencia | respuesta
++|What time do you usually wake up?|I usually wake up at seven o'clock in the morning.|I get up at 7 AM.
+-|How do you go to work?|I usually go to work by bus.|I go to work by car.
++|What do you do?|I am a civil engineering student.|I study civil engineering.
++|What time do you usually wake up?|I usually wake up at seven o'clock in the morning.|at seven
+-|What time do you usually wake up?|I usually wake up at seven o'clock in the morning.|I usually wake up at eight o'clock in the morning.
+-|What time do you usually wake up?|I usually wake up at seven o'clock in the morning.|I usually wake up at seven in the evening
+-|What time do you usually wake up?|I usually wake up at seven o'clock in the morning.|I usually go to bed at seven
++|What do you usually have for breakfast?|I usually have eggs, bread and a cup of coffee.|I eat bread with eggs and drink coffee
+-|What do you usually have for breakfast?|I usually have eggs, bread and a cup of coffee.|I usually have rice and chicken
+-|What do you usually have for breakfast?|I usually have eggs, bread and a cup of coffee.|I usually have eggs bread and a cup of tea
+-|What do you usually have for breakfast?|I usually have eggs, bread and a cup of coffee.|I do not have breakfast
++|How do you go to work?|I usually go to work by bus.|I take the bus
++|How do you go to work?|I usually go to work by bus.|by bus
++|How do you go to work?|I usually go to work by bus.|I normally travel to work by bus
+-|How do you go to work?|I usually go to work by bus.|I don't go to work by bus
+-|How do you go to work?|I usually go to work by bus.|I go to work
++|Where do you live?|I live in Lima, Peru.|I live in lima
++|Where are you from?|I am from Peru.|I come from peru
++|Where are you from?|I am from Peru.|I was born in peru
+-|Where are you from?|I am from Peru.|I am from chile
++|Do you like music?|Yes, I like music.|yes I do
++|Do you like music?|Yes, I like music.|yes I love music
+-|Do you like music?|Yes, I like music.|no I don't
+-|Do you like music?|Yes, I like music.|I hate music
++|Do you like fish?|No, I don't like fish.|no I hate fish
++|Do you like fish?|No, I don't like fish.|no I don't
+-|Do you like fish?|No, I don't like fish.|yes I like fish
++|How many brothers do you have?|I have two brothers and one sister.|I have two brothers and a sister
+-|How many brothers do you have?|I have two brothers and one sister.|I have one brother and two sisters
++|How old are you?|I am twenty-five years old.|I'm 25
+-|How old are you?|I am twenty-five years old.|I am thirty five years old
++|What does your father do?|My father is a doctor.|my dad is a physician
+-|What does your father do?|My father is a doctor.|my mother is a doctor
+-|What does your father do?|My father is a doctor.|he is a teacher
++|What does your father do?|My father is a doctor.|he is a doctor
++|What do you do in your free time?|I like to read books and watch movies.|I enjoy reading books and watching films
+-|What do you do in your free time?|I like to read books and watch movies.|I play soccer with my friends
++|When is your birthday?|My birthday is on March 5th.|it is on the fifth of march
+-|When is your birthday?|My birthday is on March 5th.|it is on may fifth
++|What time does the class start?|The class starts at half past eight.|it begins at eight thirty
++|What time does the class start?|The class starts at half past eight.|the class starts at 8:30
+-|What time does the class start?|The class starts at half past eight.|it begins at eight
++|What time does the class finish?|It finishes at a quarter to six.|it ends at five forty five
++|What is your favorite color?|My favorite color is blue.|I like blue best
++|What is your favorite color?|My favorite color is blue.|blue
+-|What is your favorite color?|My favorite color is blue.|my favorite color is red
++|What is the weather like today?|It is sunny and hot.|it's hot and sunny
+-|What is the weather like today?|It is sunny and hot.|it is cold and rainy
++|Where did you go last weekend?|I went to the beach with my family.|I visited the beach with my family
+-|Where did you go last weekend?|I went to the beach with my family.|I stayed at home
++|What are you going to do tomorrow?|I am going to visit my grandmother.|I will visit my grandma
++|Are you married?|No, I am single.|I'm single
+-|Are you married?|No, I am single.|yes I am married
++|Why are you learning English?|I am learning English because I want to travel.|because I want to travel
++|Why are you learning English?|I am learning English because I want to travel.|I study English to travel
+-|Why are you learning English?|I am learning English because I want to travel.|because I need it for my job
++|What did you eat for lunch?|I ate chicken and rice.|I had rice and chicken for lunch
++|How is your house?|My house is small but comfortable.|it is a little house but it's comfortable
+-|How is your house?|My house is small but comfortable.|my house is big and comfortable
++|Who do you live with?|I live with my parents.|I live with my mother and father
++|Who do you live with?|I live with my parents.|with my parents
+-|Who do you live with?|I live with my parents.|I live alone
+-|What time do you usually wake up?|I usually wake up at seven o'clock in the morning.|what time do you usually wake up
+-|What do you do?|I am a civil engineering student.|she studies civil engineering
+-|What do you do?|I am a civil engineering student.|I study medicine
++|Where do you work?|I work in a bank.|I'm employed at a bank
+-|Where do you work?|I work in a bank.|I work in a hospital
++|What is your name?|My name is Ana.|I'm ana
+-|What is your name?|My name is Ana.|I am maria
++|What do you do on weekends?|I usually clean my house and go shopping.|on weekends I do the shopping and clean the house
+-|What do you do on weekends?|I usually clean my house and go shopping.|I usually study and go swimming
++|Do you have any pets?|Yes, I have a dog and two cats.|yes I have got two cats and one dog
+-|Do you have any pets?|Yes, I have a dog and two cats.|yes I have two dogs and a cat
+-|Do you have any pets?|Yes, I have a dog and two cats.|no I don't have any pets
++|What kind of food do you like?|I like Italian food, especially pizza.|I love italian food like pizza
+-|What kind of food do you like?|I like Italian food, especially pizza.|I like chinese food
++|How long have you been studying English?|I have been studying English for three years.|for three years
++|How long have you been studying English?|I have been studying English for three years.|I've studied english for 3 years
+-|How long have you been studying English?|I have been studying English for three years.|for two years
+-|How long have you been studying English?|I have been studying English for three years.|for three months
++|Can you swim?|Yes, I can swim very well.|yes I can
+-|Can you swim?|Yes, I can swim very well.|no I can't
++|What time do you go to bed?|I go to bed at eleven at night.|I go to sleep at 11 pm
+-|What time do you go to bed?|I go to bed at eleven at night.|I go to bed at ten
++|Where is the bank?|The bank is next to the supermarket.|it's near the supermarket
+-|Where is the bank?|The bank is next to the supermarket.|it is next to the hospital
++|What does your sister look like?|She is tall and has long black hair.|she's tall with long black hair
+-|What does your sister look like?|She is tall and has long black hair.|she is short and has long black hair
+-|What does your sister look like?|She is tall and has long black hair.|he is tall and has long black hair
++|What do you want to be in the future?|I want to be an engineer.|I'd like to become an engineer
+-|What do you want to be in the future?|I want to be an engineer.|I want to be a lawyer
++|How much does it cost?|It costs twenty dollars.|it's 20 dollars
+-|How much does it cost?|It costs twenty dollars.|it costs twelve dollars
++|What did you do yesterday?|I worked all day and then I watched a movie.|I worked all day and watched a film
+-|What did you do yesterday?|I worked all day and then I watched a movie.|I slept all day
++|What is your job?|I work as a teacher at a primary school.|I'm a primary school teacher
+-|What is your job?|I work as a teacher at a primary school.|I'm a university teacher
++|How often do you exercise?|I exercise three times a week.|three times a week
+-|How often do you exercise?|I exercise three times a week.|every day
+-|How often do you exercise?|I exercise three times a week.|I never exercise
++|What is your favorite season?|My favorite season is summer because it is warm.|I prefer summer because it's warm
+-|What is your favorite season?|My favorite season is summer because it is warm.|my favorite season is winter
++|What did you study?|I studied architecture at university.|I studied architecture at the university
++|Why do you like your job?|I like my job because I help people.|because I can help people
+-|Why do you like your job?|I like my job because I help people.|because I earn a lot of money
++|Where do you usually go on vacation?|We usually go to the mountains.|we normally travel to the mountains
+-|Where do you usually go on vacation?|We usually go to the mountains.|we usually go to the beach
++|What are you wearing?|I am wearing a white shirt and blue jeans.|a white shirt and blue jeans
+-|What are you wearing?|I am wearing a white shirt and blue jeans.|I'm wearing a black shirt and blue jeans
++|Is there a park near your house?|Yes, there is a big park near my house.|yes there's a large park close to my house
+-|Is there a park near your house?|Yes, there is a big park near my house.|no there isn't
++|What do you think about this city?|I think this city is beautiful but noisy.|it's a pretty city but it is noisy
+-|What do you think about this city?|I think this city is beautiful but noisy.|I think it is ugly
++|What time is it?|It is ten past three.|it's three ten
+-|What time is it?|It is ten past three.|it's ten to three
++|Do you drink coffee?|I never drink coffee.|I don't drink coffee
+-|Do you drink coffee?|I never drink coffee.|I always drink coffee
++|What is your address?|I live at 25 Oak Street.|25 oak street
++|How do you feel today?|I feel tired because I worked a lot.|I'm exhausted because I worked a lot
+-|How do you feel today?|I feel tired because I worked a lot.|I feel great
++|What are your hobbies?|My hobbies are painting, reading and playing the guitar.|I like to paint, read and play guitar
+-|What are your hobbies?|My hobbies are painting, reading and playing the guitar.|I like cooking
++|What will you do after class?|I will go home and do my homework.|I'm going home to do homework
+-|What will you do after class?|I will go home and do my homework.|I will play video games
++|How was your trip?|It was great. The hotel was very comfortable.|it was excellent and the hotel was really comfortable
+-|How was your trip?|It was great. The hotel was very comfortable.|it was terrible
++|What languages do you speak?|I speak Spanish and a little English.|spanish and some english
+-|What languages do you speak?|I speak Spanish and a little English.|I speak french
++|What does Maria do in the morning?|Maria takes a shower and has breakfast at eight.|she has a shower and eats breakfast at eight
+-|What does Maria do in the morning?|Maria takes a shower and has breakfast at eight.|she takes a shower and has breakfast at nine
++|Where did you grow up?|I grew up in a small town in Peru.|I was raised in a little town in peru
++|Have you ever been to London?|No, I have never been to London.|no never
+-|Have you ever been to London?|No, I have never been to London.|yes I have been to london
++|What time does the train leave?|The train leaves at 9:45.|at a quarter to ten
+-|What time does the train leave?|The train leaves at 9:45.|at a quarter past ten
++|How is the food?|The food is delicious and cheap.|it's tasty and it isn't expensive
+-|How is the food?|The food is delicious and cheap.|the food is expensive
++|What does he do?|He works as an accountant for a big company.|he is an accountant in a large company
++|What do you usually do after work?|After work I go to the gym and then I cook dinner.|I work out and then cook dinner
+-|What do you usually do after work?|After work I go to the gym and then I cook dinner.|I watch television and sleep
++|What would you like to order?|I would like a hamburger and a glass of water, please.|I want a burger and a glass of water please
+-|What would you like to order?|I would like a hamburger and a glass of water, please.|I would like a salad and an orange juice
++|How many people work there?|About fifty people work there.|fifty
+-|How many people work there?|About fifty people work there.|fifteen people work there
++|What is the problem?|My computer does not work.|my computer isn't working
+-|What is the problem?|My computer does not work.|my computer works
++|Did you finish the report?|Yes, I finished it yesterday.|yes yesterday
+-|Did you finish the report?|Yes, I finished it yesterday.|yes I will finish it tomorrow
++|What are you afraid of?|I am afraid of spiders.|I'm scared of spiders
+-|What are you afraid of?|I am afraid of spiders.|I'm afraid of dogs
++|What did the doctor say?|He said I should drink more water and rest.|he told me to rest and drink more water
++|What is your favorite subject?|My favorite subject is mathematics.|I like math the most
+-|What is your favorite subject?|My favorite subject is mathematics.|my favorite subject is history
++|How far is the airport?|It is thirty minutes from here by taxi.|thirty minutes by cab
+-|How far is the airport?|It is thirty minutes from here by taxi.|thirteen minutes by taxi
++|Where do your parents live?|My parents live in Cusco.|they live in cusco
+-|Where do your parents live?|My parents live in Cusco.|they live in arequipa
++|What do engineers do?|Engineers design and build bridges and roads.|they build and design roads and bridges
+-|What do engineers do?|Engineers design and build bridges and roads.|they cure sick people
++|How do you relax?|I relax by listening to music.|I listen to music
++|What sports do you play?|I play football and basketball.|I play soccer and basketball
+-|What sports do you play?|I play football and basketball.|I play tennis
++|What is she doing?|She is cooking dinner for her family.|she's making dinner for her family
+-|What is she doing?|She is cooking dinner for her family.|she is cleaning the kitchen
++|When do you study?|I study at night after dinner.|at night after dinner
+-|When do you study?|I study at night after dinner.|in the morning before breakfast
+-|Where do your parents live?|My parents live in Cusco.|they live in london
++|Where do your parents live?|My parents live in Cusco.|they live in who school

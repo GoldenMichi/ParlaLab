@@ -1,0 +1,250 @@
+package com.parlalab.core
+
+import com.parlalab.core.model.*
+import com.parlalab.core.parser.DialogueParser
+import com.parlalab.core.parser.QaParser
+import com.parlalab.core.practice.*
+import com.parlalab.core.progress.ProgressManager
+import com.parlalab.core.speech.*
+import com.parlalab.core.text.TextNormalizer
+import kotlinx.coroutines.*
+import org.junit.Assert.*
+import org.junit.Test
+
+/** Los servicios se sustituyen por dobles SOLO aquí, para probar el control del flujo. */
+class PracticeTest {
+
+    private class World {
+        val spoken = mutableListOf<Pair<String, String>>()
+        val heard = ArrayDeque<Any>()          // String = lo que dirá el usuario; Problem = fallo al transcribir
+        val recordProblems = ArrayDeque<Problem>()
+        var pronunciation = 90
+        var sounds = emptyList<WordResult>()
+        var recordings = 0
+        var hang = false
+        val saved = mutableListOf<Feedback>()
+        var finished: Boolean? = null
+        var closes = 0
+
+        val kit = SpeechKit(
+            tts = object : TextToSpeechEngine {
+                override suspend fun speak(text: String, voice: Voice, speed: Speed, onWord: (IntRange) -> Unit) {
+                    spoken += voice.label to text
+                    Regex("\\S+").findAll(text).forEach { onWord(it.range); delay(4) }
+                }
+            },
+            recorder = object : VoiceRecorder {
+                override suspend fun record(onLevel: (Float) -> Unit): Recording {
+                    recordProblems.removeFirstOrNull()?.let { throw PracticeException(it) }
+                    recordings++
+                    if (hang) awaitCancellation()
+                    onLevel(.5f); yield()
+                    return Recording("r$recordings.wav", 1000, false)
+                }
+                override fun finish() = Unit
+            },
+            stt = object : SpeechToTextEngine {
+                override suspend fun transcribe(recording: Recording): Transcript {
+                    yield()
+                    return when (val next = heard.removeFirst()) {
+                        is Problem -> throw PracticeException(next)
+                        is List<*> -> Transcript(next.map { it as String })
+                        else -> Transcript(listOf(next as String))
+                    }
+                }
+            },
+            pronunciation = object : PronunciationEvaluator {
+                override suspend fun evaluate(recording: Recording, referenceText: String, accent: Accent) =
+                    PronunciationResult(pronunciation, pronunciation, 80, 100, null, sounds)
+            },
+            semantic = object : SemanticAnswerEvaluator {
+                override suspend fun evaluate(question: String, references: List<String>, answer: String): SemanticResult {
+                    val same = references.any { TextNormalizer.normalize(it) == TextNormalizer.normalize(answer) }
+                    return SemanticResult(if (same) 100 else 90, SemanticCheck.entries.associateWith { same || it != SemanticCheck.KEY_INFORMATION }, "")
+                }
+            },
+            clips = object : AudioClipPlayer {
+                override suspend fun play(path: String, startMs: Long, durationMs: Long?) { spoken += "YO" to path }
+            }
+        )
+        val progress = object : ProgressManager {
+            override suspend fun startSession(mode: PracticeMode, title: String, accent: String, totalItems: Int) = 7L
+            override suspend fun saveAttempt(sessionId: Long, itemIndex: Int, prompt: String, feedback: Feedback) { saved += feedback }
+            override suspend fun finishSession(sessionId: Long, activeMs: Long, completed: Boolean) { yield(); finished = completed; closes++ }
+        }
+    }
+
+    private val voices = listOf("Jenny", "Guy", "Sonia").map { Voice(it, it, Accent.US) }
+    private val dialogue = DialogueParser.parse("Waiter: Good evening!\nCustomer: We have a reservation for two.\nWaiter: Here you are.\nCustomer: Thank you.").dialogue
+    private val auto = PracticeSettings(advanceDelayMs = 1)
+
+    private fun CoroutineScope.roleplay(w: World, settings: PracticeSettings = auto, me: String = "Customer") = RoleplayController(
+        RoleplayConfig(dialogue, me, VoiceCasting.assign(dialogue.characters, voices)), this, w.kit, w.progress, settings)
+
+    private suspend fun PracticeController<*>.until(what: String = "", test: (PracticeView) -> Boolean): PracticeView = try {
+        withTimeout(3000) { while (!test(view.value)) delay(1); view.value }
+    } catch (e: TimeoutCancellationException) { throw AssertionError("No llegó a «$what»: ${view.value}") }
+
+    private fun test(block: suspend CoroutineScope.() -> Unit) = runBlocking { block(); coroutineContext.cancelChildren() }
+
+    @Test fun `roleplay completo con las voces de cada personaje`() = test {
+        val w = World().apply { heard.addAll(listOf("we have a reservation for 2", "thank you")) }
+        val c = roleplay(w); c.start()
+        val end = c.until("fin") { it.phase == Phase.FINISHED }
+        assertEquals(listOf("Jenny" to "Good evening!", "Jenny" to "Here you are."), w.spoken)
+        assertEquals(2, end.summary.size); assertEquals(2, w.saved.size)
+        c.close(); assertEquals(true, w.finished); assertEquals(1, w.closes)
+        assertEquals(listOf(RoleplayState.LOAD_DIALOGUE, RoleplayState.IDENTIFY_CHARACTERS, RoleplayState.SELECT_CHARACTER, RoleplayState.PLAY_OTHER_CHARACTER,
+            RoleplayState.NEXT_LINE, RoleplayState.WAIT_FOR_USER, RoleplayState.RECORD_AUDIO, RoleplayState.TRANSCRIBE, RoleplayState.EVALUATE_PRONUNCIATION,
+            RoleplayState.VALIDATE_TEXT, RoleplayState.ACCEPT_OR_RETRY, RoleplayState.NEXT_LINE, RoleplayState.PLAY_OTHER_CHARACTER), c.history.take(13))
+        assertEquals(RoleplayState.FINISH, c.history.last())
+    }
+
+    @Test fun `no avanza hasta que la frase se acepta`() = test {
+        val w = World().apply { heard.addAll(listOf("something else entirely", "we have a reservation for two")) }
+        val c = roleplay(w); c.start()
+        val rejected = c.until("rechazo") { it.phase == Phase.REJECTED }
+        assertEquals(1, rejected.index); assertEquals(listOf(RejectReason.TEXT_DIFFERENT), rejected.feedback!!.decision.reasons)
+        c.next(); delay(30)
+        assertEquals("«siguiente» no salta la validación", 1, c.view.value.index)
+        w.hang = false; w.heard += "thank you"
+        c.retry()
+        val end = c.until("fin") { it.phase == Phase.FINISHED }
+        assertEquals(2, end.summary.first().attempts)
+    }
+
+    @Test fun `una pronunciacion baja tampoco avanza`() = test {
+        val w = World().apply { heard += "we have a reservation for two"; pronunciation = 30 }
+        val c = roleplay(w); c.start()
+        assertEquals(listOf(RejectReason.PRONUNCIATION_LOW), c.until { it.phase == Phase.REJECTED }.feedback!!.decision.reasons)
+    }
+
+    @Test fun `si falla el reconocimiento se reevalua la misma grabacion`() = test {
+        val w = World().apply { heard.addAll(listOf(Problem.RECOGNITION_FAILED, "we have a reservation for two", "thank you")) }
+        val c = roleplay(w); c.start()
+        c.until("problema") { it.problem == Problem.RECOGNITION_FAILED }
+        assertEquals(1, w.recordings)
+        c.retry(); c.until("fin") { it.phase == Phase.FINISHED }
+        assertEquals("no volvió a grabar la primera", 2, w.recordings)
+    }
+
+    @Test fun `silencio, permiso y audio ininteligible no cuentan como intento`() = test {
+        val w = World().apply { recordProblems += listOf(Problem.MIC_PERMISSION, Problem.NO_SPEECH); heard.addAll(listOf("", "we have a reservation for two", "thank you")) }
+        val c = roleplay(w); c.start()
+        for (p in listOf(Problem.MIC_PERMISSION, Problem.NO_SPEECH, Problem.NOT_UNDERSTOOD)) { c.until(p.name) { it.problem == p }; assertEquals(0, w.saved.size); c.retry() }
+        assertEquals(1, c.until("fin") { it.phase == Phase.FINISHED }.summary.first().attempts)
+    }
+
+    @Test fun `pausa durante la grabacion y vuelve al mismo turno`() = test {
+        val w = World().apply { hang = true }
+        val c = roleplay(w); c.start()
+        c.until("graba") { it.phase == Phase.RECORDING && w.recordings == 1 }
+        c.pause(); delay(20)
+        assertTrue(c.view.value.paused); c.retry(); c.next(); c.repeatPrompt(); delay(20); assertEquals(1, w.recordings)
+        w.hang = false; w.heard.addAll(listOf("we have a reservation for two", "thank you"))
+        c.resume(); c.until("fin") { it.phase == Phase.FINISHED }
+    }
+
+    @Test fun `pausa mientras habla otro personaje y despues de aceptar`() = test {
+        val w = World().apply { heard.addAll(listOf("we have a reservation for two", "thank you")) }
+        val c = roleplay(w, auto.copy(advanceDelayMs = 60)); c.start()
+        c.until("suena") { it.spoken != null }; c.pause(); delay(10); assertEquals(0, c.view.value.index)
+        c.resume(); c.until("aceptada") { it.phase == Phase.ACCEPTED }; c.pause(); delay(100)
+        assertEquals("en pausa no avanza", 1, c.view.value.index)
+        c.resume(); c.until("fin") { it.phase == Phase.FINISHED }
+    }
+
+    @Test fun `escuchar el modelo o repetir reinicia el turno sin saltarlo`() = test {
+        val w = World().apply { hang = true }
+        val c = roleplay(w); c.start()
+        c.until { it.phase == Phase.RECORDING && w.recordings == 1 }
+        c.listenReference(); c.until { it.phase == Phase.RECORDING && w.recordings == 2 }
+        assertEquals("Guy" to "We have a reservation for two.", w.spoken.last())
+        c.repeatPrompt(); c.until { it.phase == Phase.RECORDING && w.recordings == 3 }
+        assertEquals(1, c.view.value.index)
+    }
+
+    @Test fun `comparar mi voz detiene el avance automatico`() = test {
+        val w = World().apply { heard.addAll(listOf("we have a reservation for two", "thank you")) }
+        val c = roleplay(w, auto.copy(advanceDelayMs = 200)); c.start()
+        c.until { it.phase == Phase.ACCEPTED }; c.compare(); delay(500)
+        assertEquals(1, c.view.value.index); assertEquals("YO" to "r1.wav", w.spoken.last())
+        c.next(); c.until("fin") { it.phase == Phase.FINISHED }
+    }
+
+    @Test fun `comparar mientras habla otro personaje usa el modelo de mi frase`() = test {
+        val w = World().apply { heard.addAll(listOf("we have a reservation for two", "thank you")) }
+        val c = roleplay(w); c.start()
+        c.until { it.index == 2 && it.phase == Phase.PLAYING && it.spoken != null }
+        c.compare(); c.until("fin") { it.phase == Phase.FINISHED }
+        val at = w.spoken.indexOf("YO" to "r1.wav")
+        assertEquals("Guy" to "We have a reservation for two.", w.spoken[at - 1])
+        assertEquals("el otro personaje repite su frase", "Jenny" to "Here you are.", w.spoken[at + 1])
+    }
+
+    @Test fun `salir a la mitad guarda la sesion incompleta`() = test {
+        val w = World().apply { hang = true }
+        val c = roleplay(w); c.start(); c.until { it.phase == Phase.RECORDING }; c.close()
+        assertEquals(false, w.finished)
+    }
+
+    private val qa = QaParser.parse("Question 1: How do you go to work?\nAnswer: I go to work by bus.\nQuestion 2: Where?\nAnswer: In Lima.").set
+    private fun CoroutineScope.questions(w: World, show: AnswerDisplay = AnswerDisplay.FULL_AFTER, s: PracticeSettings = auto) =
+        QaController(QaConfig(qa, voices[0], voices[2], answerDisplay = show), this, w.kit, w.progress, s)
+
+    @Test fun `preguntas - un dato distinto se rechaza y la pregunta se repite`() = test {
+        val w = World().apply { heard.addAll(listOf("I go to work by car", "I go to work by bus", "in Lima")) }
+        val c = questions(w); c.start()
+        val r = c.until { it.phase == Phase.REJECTED }
+        assertEquals(listOf(RejectReason.MEANING_DIFFERENT), r.feedback!!.decision.reasons); assertEquals(0, r.index)
+        c.retry(); val end = c.until("fin") { it.phase == Phase.FINISHED }
+        assertEquals(listOf("How do you go to work?", "How do you go to work?", "Where?"), w.spoken.map { it.second })
+        assertEquals(listOf(2, 1), end.summary.map { it.attempts })
+        val order = c.history.dropWhile { it != QaState.PLAY_QUESTION }.take(7)
+        assertEquals(listOf(QaState.PLAY_QUESTION, QaState.WAIT_FOR_USER, QaState.RECORD_AUDIO, QaState.TRANSCRIBE, QaState.EVALUATE_SEMANTICALLY, QaState.EVALUATE_PRONUNCIATION, QaState.ACCEPT_OR_RETRY), order)
+    }
+
+    @Test fun `preguntas - sin avance automatico espera a siguiente`() = test {
+        val w = World().apply { heard.addAll(listOf("I go to work by bus", "in Lima")) }
+        val c = questions(w, AnswerDisplay.WORD_BY_WORD, auto.copy(autoAdvance = false)); c.start()
+        c.until { it.phase == Phase.ACCEPTED && it.answerHeard == "I go to work by bus.".length }; delay(30)
+        assertEquals(0, c.view.value.index); assertTrue(w.spoken.contains("Sonia" to "I go to work by bus."))
+        c.next(); c.until { it.phase == Phase.ACCEPTED && it.index == 1 }; c.next()
+        c.until("fin") { it.phase == Phase.FINISHED }
+    }
+
+    @Test fun `otra lectura del mismo audio puede ser la buena`() = test {
+        val w = World().apply { heard.addAll(listOf(listOf("I go to work by boss", "I go to work by bus"), "in lima")) }
+        val c = questions(w); c.start()
+        assertEquals("I go to work by bus", c.until("fin") { it.phase == Phase.FINISHED }.summary.first().recognized)
+    }
+
+    @Test fun `agregar mi respuesta como valida exige decirla de nuevo`() = test {
+        val w = World().apply { heard.addAll(listOf("I ride the bus", "I ride the bus", "in lima")) }
+        val c = questions(w); c.start(); c.until { it.phase == Phase.REJECTED }
+        assertEquals("I ride the bus", c.acceptAsAlternative()); delay(20)
+        assertEquals("no avanza por sí sola", Phase.REJECTED, c.view.value.phase)
+        c.retry(); assertEquals(2, c.until("fin") { it.phase == Phase.FINISHED }.summary.first().attempts)
+    }
+
+    @Test fun `los sonidos claros rescatan una palabra mal transcrita, los dudosos no`() = test {
+        fun word(text: String, score: Int, approximate: Boolean = false) = WordResult(text, score, WordError.NONE, List(4) { PhonemeResult("x", score) }, approximate = approximate)
+        val good = PronunciationResult(90, 90, 90, 100, 90, listOf(word("I", 90), word("live", 90), word("in", 90), word("Huancayo", 60, true)))
+        assertEquals(100, com.parlalab.core.text.WordAligner.compare("I live in Huancayo", Transcript(listOf("i live in one cayo")), good).first.words.count { it.kind == DiffKind.MATCH } * 25)
+        val bad = good.copy(words = good.words.dropLast(1) + word("Huancayo", 20, true))
+        assertTrue(com.parlalab.core.text.WordAligner.compare("I live in Huancayo", Transcript(listOf("i live in one cayo")), bad).first.score < 80)
+    }
+
+    @Test fun `faltan voces instaladas`() {
+        val cast = VoiceCasting.assign(listOf("A", "B", "C"), voices.take(1))
+        assertEquals(3, cast.values.map { it.pitch }.distinct().size); assertEquals(3, cast.values.map { it.id }.distinct().size)
+        assertTrue(VoiceCasting.assign(listOf("A"), emptyList()).isEmpty())
+    }
+
+    @Test fun `la maquina de estados rechaza saltos`() {
+        val m = StateMachine(QaState.RECORD_AUDIO, mapOf(QaState.RECORD_AUDIO to setOf(QaState.TRANSCRIBE), QaState.TRANSCRIBE to setOf(QaState.FINISH))) { _, to -> to != QaState.FINISH }
+        assertThrows(IllegalTransition::class.java) { m.go(QaState.NEXT_QUESTION) }
+        m.go(QaState.TRANSCRIBE)
+        assertThrows(IllegalTransition::class.java) { m.go(QaState.FINISH) }
+    }
+}

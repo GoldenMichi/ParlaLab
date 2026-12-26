@@ -1,1 +1,74 @@
 # ParlaLab
+
+App Android para practicar listening, speaking y pronunciación en inglés. Es **gratis y funciona sin internet**: no usa cuentas, claves ni servicios de pago, y tus grabaciones no salen del teléfono.
+
+- **Roleplay:** interpretas un personaje; los demás hablan, cada uno con su voz.
+- **Question & Answer:** escuchas preguntas y respondes con tus palabras. Se compara el significado, no el texto.
+
+## Generar el APK con GitHub
+
+1. Crea un repositorio y sube todo el contenido de esta carpeta, incluida la carpeta oculta `.github`.
+2. Abre la pestaña **Actions**. La tarea **APK** empieza sola y ejecuta las pruebas antes de compilar.
+3. Al terminar, descarga `ParlaLab.apk` desde **Releases**.
+4. Ábrelo en el teléfono (Android 8 o superior) y permite la instalación.
+
+En una computadora con Android Studio también basta con abrir la carpeta y elegir **Build > Build APK(s)**. La primera compilación descarga el modelo de voz (39 MB).
+
+## Primer uso
+
+La app usa las voces en inglés del teléfono. Si falta alguna, ofrece un botón para instalarla; esa descarga la hace Android una sola vez. La primera apertura prepara los modelos y tarda unos segundos.
+
+## Qué hace cada motor
+
+| Función | Motor libre | Dónde |
+|---|---|---|
+| Voces de los personajes | Voces instaladas en Android | `app/speech/DeviceTts.kt` |
+| Reconocimiento de voz | Vosk, modelo pequeño de inglés | `app/speech/VoskRecognizer.kt` |
+| Evaluación fonética | PocketSphinx y comparación propia de sonidos | `app/src/main/cpp/phonetic.c`, `core/phonetics` |
+| Significado de las respuestas | Reglas propias sobre WordNet | `core/semantic` |
+| Análisis de diálogos y preguntas | Analizador propio y revisión del usuario | `core/parser` |
+
+### Evaluación fonética
+
+La grabación se alinea con los sonidos esperados. En cada tramo se mide qué tan bien encaja el sonido correcto frente a todos los demás del inglés. Así se detectan sustituciones («θ sonó como s»), sonidos omitidos y palabras no dichas. Aparte se miden la fluidez, la sílaba acentuada y la variación del tono.
+
+### Comparación de significados
+
+Cada frase se reduce a sus datos: acciones, cosas, cantidades, horas, nombres y negación. Un dato distinto rechaza la respuesta aunque el resto coincida. Lo que ya decía la pregunta se puede omitir: a *What time do you wake up?* vale *At seven*.
+
+Si una respuesta correcta no se reconoce, se puede agregar como válida desde el resultado y decirla de nuevo, o escribirla antes en la revisión (una por línea).
+
+### Cuándo se acepta un intento
+
+- **Roleplay:** coincidencia del texto de 80 o más y pronunciación de 70 o más.
+- **Question & Answer:** ningún dato distinto, similitud de 75 o más y pronunciación de 70 o más.
+
+Los mínimos se cambian en Ajustes. Solo se avanza desde `ACCEPT_OR_RETRY` con una evaluación aceptada; cualquier otro salto lanza una excepción.
+
+## Estructura
+
+```
+core/    Kotlin puro: parsers, evaluación, máquinas de estados, estadísticas y sus pruebas
+app/     Android: Compose + MVVM, Room, micrófono, voces y código nativo
+tools/   Script que genera los datos de idioma incluidos
+```
+
+## Límites conocidos
+
+- El reconocimiento sin conexión se equivoca más que los servicios de pago, sobre todo con nombres propios y ruido. Conviene hablar cerca del teléfono.
+- El modelo fonético se entrenó con inglés estadounidense. Con acento británico se admiten sus variantes más comunes.
+- La comparación de significados cubre frases cotidianas. En textos muy técnicos o largos fallará más.
+- La corrección gramatical cubre unos 30 errores frecuentes.
+- No se importan PDF.
+
+## Prueba en el teléfono
+
+- [ ] Roleplay con el ejemplo: elegir Customer y completar el diálogo. Cada personaje suena distinto.
+- [ ] Decir otra frase: no avanza y marca las diferencias.
+- [ ] Preguntas: «I get up at 7 AM» se acepta y «I go to work by car» se rechaza.
+- [ ] Decir *think* como *sink*: el resultado señala el sonido.
+- [ ] Negar el micrófono, quedarse en silencio y recibir una llamada: la app lo explica y retoma el mismo turno.
+- [ ] Modo avión: todo sigue funcionando.
+- [ ] Progreso: aparecen la sesión, las palabras difíciles y el tiempo.
+
+Las licencias del software incluido están en Ajustes > Ver licencias.

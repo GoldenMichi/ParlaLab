@@ -1,0 +1,68 @@
+package com.parlalab.app
+
+import android.app.Application
+import android.content.Context
+import com.parlalab.app.data.AppDatabase
+import com.parlalab.app.data.ProgressRepository
+import com.parlalab.app.data.SettingsRepository
+import com.parlalab.app.speech.*
+import com.parlalab.core.model.QaSet
+import com.parlalab.core.phonetics.PhoneticEvaluator
+import com.parlalab.core.practice.PracticeSettings
+import com.parlalab.core.practice.QaConfig
+import com.parlalab.core.practice.RoleplayConfig
+import com.parlalab.core.semantic.LocalSemanticEvaluator
+import com.parlalab.core.speech.SpeechKit
+import com.parlalab.core.speech.Wav
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+class ParlaApp : Application() {
+    val container: AppContainer by lazy { AppContainer(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Si falla, el aviso aparece al evaluar el primer intento.
+        container.appScope.launch { runCatching { container.models.warmUp() } }
+    }
+}
+
+/** Dependencias de la aplicación, creadas una sola vez. */
+class AppContainer(context: Context) {
+    /** Para guardar el cierre de una sesión aunque su pantalla ya no exista. */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    val settings = SettingsRepository(context)
+    val progress = ProgressRepository(AppDatabase.open(context).dao())
+    val models = OfflineModels(context)
+
+    private val focus = AudioFocus(context)
+    val tts = DeviceTts(context, focus)
+    val speech = SpeechKit(
+        tts = tts,
+        recorder = WavRecorder(context, focus) { settings.settings.value.silenceMs },
+        stt = VoskRecognizer(models),
+        pronunciation = PhoneticEvaluator({ models.phonetics() }, { models.dictionary() }, { recording ->
+            withContext(Dispatchers.Default) { Wav.samples(File(recording.path).readBytes()) }
+        }),
+        semantic = LocalSemanticEvaluator({ models.meanings() }, { it in models.dictionary() }),
+        clips = ClipPlayer(focus)
+    )
+
+    /** Práctica preparada en la pantalla de configuración y pendiente de abrir. */
+    var roleplayToStart: RoleplayConfig? = null
+    var qaToStart: QaConfig? = null
+
+    /** Preguntas en práctica: su id guardado y, si se agregan respuestas válidas, la versión nueva. */
+    var qaMaterialId: Long? = null
+    val qaEdited = MutableStateFlow<QaSet?>(null)
+
+    fun practiceSettings(autoAdvance: Boolean): PracticeSettings = settings.settings.value.let {
+        PracticeSettings(accent = it.accent, speed = it.speed, thresholds = it.thresholds, autoAdvance = autoAdvance)
+    }
+}

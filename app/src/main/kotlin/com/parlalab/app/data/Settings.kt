@@ -1,0 +1,67 @@
+package com.parlalab.app.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import com.parlalab.core.model.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+data class AppSettings(
+    val accent: Accent = Accent.US,
+    val speed: Speed = Speed.NORMAL,
+    val thresholds: Thresholds = Thresholds(),
+    /** Silencio que da por terminada la intervención. */
+    val silenceMs: Int = 1_800,
+    val roleplayAid: RoleplayTextAid = RoleplayTextAid.FULL,
+    val playReferenceFirst: Boolean = false,
+    val showTranscript: Boolean = true,
+    val roleplayAutoAdvance: Boolean = true,
+    val questionDisplay: QuestionDisplay = QuestionDisplay.FULL_TEXT,
+    val answerDisplay: AnswerDisplay = AnswerDisplay.FULL_AFTER,
+    val qaAutoAdvance: Boolean = false
+)
+
+class SettingsRepository(context: Context) {
+    private val prefs: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val _settings = MutableStateFlow(load())
+    val settings: StateFlow<AppSettings> = _settings.asStateFlow()
+
+    fun update(change: (AppSettings) -> AppSettings) {
+        val s = change(_settings.value)
+        _settings.value = s
+        prefs.edit()
+            .putString("accent", s.accent.locale).putString("speed", s.speed.name)
+            .putInt("pronunciation", s.thresholds.pronunciation).putInt("textMatch", s.thresholds.textMatch)
+            .putInt("semantic", s.thresholds.semantic).putBoolean("qaPronunciation", s.thresholds.pronunciationRequiredInQa)
+            .putInt("silenceMs", s.silenceMs)
+            .putString("roleplayAid", s.roleplayAid.name).putBoolean("referenceFirst", s.playReferenceFirst)
+            .putBoolean("showTranscript", s.showTranscript).putBoolean("roleplayAuto", s.roleplayAutoAdvance)
+            .putString("questionDisplay", s.questionDisplay.name).putString("answerDisplay", s.answerDisplay.name)
+            .putBoolean("qaAuto", s.qaAutoAdvance)
+            .apply()
+    }
+
+    private fun load(): AppSettings {
+        val d = AppSettings()
+        return AppSettings(
+            accent = Accent.fromLocale(prefs.getString("accent", null)),
+            speed = enumOr("speed", d.speed),
+            thresholds = Thresholds(
+                prefs.getInt("pronunciation", d.thresholds.pronunciation), prefs.getInt("textMatch", d.thresholds.textMatch),
+                prefs.getInt("semantic", d.thresholds.semantic), prefs.getBoolean("qaPronunciation", d.thresholds.pronunciationRequiredInQa)
+            ),
+            silenceMs = prefs.getInt("silenceMs", d.silenceMs),
+            roleplayAid = enumOr("roleplayAid", d.roleplayAid),
+            playReferenceFirst = prefs.getBoolean("referenceFirst", d.playReferenceFirst),
+            showTranscript = prefs.getBoolean("showTranscript", d.showTranscript),
+            roleplayAutoAdvance = prefs.getBoolean("roleplayAuto", d.roleplayAutoAdvance),
+            questionDisplay = enumOr("questionDisplay", d.questionDisplay),
+            answerDisplay = enumOr("answerDisplay", d.answerDisplay),
+            qaAutoAdvance = prefs.getBoolean("qaAuto", d.qaAutoAdvance)
+        )
+    }
+
+    private inline fun <reified T : Enum<T>> enumOr(key: String, default: T): T =
+        prefs.getString(key, null)?.let { saved -> enumValues<T>().firstOrNull { it.name == saved } } ?: default
+}
