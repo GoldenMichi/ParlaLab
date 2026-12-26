@@ -36,7 +36,7 @@ private object Routes {
 }
 
 @Composable
-private fun AppNavigation(container: AppContainer, nav: NavHostController = rememberNavController()) {
+internal fun AppNavigation(container: AppContainer, nav: NavHostController = rememberNavController()) {
     val back: () -> Unit = { nav.popBackStack() }
     NavHost(navController = nav, startDestination = Routes.HOME) {
         composable(Routes.HOME) {

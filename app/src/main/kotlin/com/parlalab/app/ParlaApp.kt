@@ -13,6 +13,7 @@ import com.parlalab.core.practice.QaConfig
 import com.parlalab.core.practice.RoleplayConfig
 import com.parlalab.core.semantic.LocalSemanticEvaluator
 import com.parlalab.core.speech.SpeechKit
+import com.parlalab.core.speech.VoiceRecorder
 import com.parlalab.core.speech.Wav
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,8 +33,8 @@ class ParlaApp : Application() {
     }
 }
 
-/** Dependencias de la aplicación, creadas una sola vez. */
-class AppContainer(context: Context) {
+/** Dependencias de la aplicación, creadas una sola vez. [recorder] solo se cambia en las pruebas, para leer audio ya grabado. */
+class AppContainer(context: Context, recorder: VoiceRecorder? = null) {
     /** Para guardar el cierre de una sesión aunque su pantalla ya no exista. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -45,7 +46,7 @@ class AppContainer(context: Context) {
     val tts = DeviceTts(context, focus)
     val speech = SpeechKit(
         tts = tts,
-        recorder = WavRecorder(context, focus) { settings.settings.value.silenceMs },
+        recorder = recorder ?: WavRecorder(context, focus) { settings.settings.value.silenceMs },
         stt = VoskRecognizer(models),
         pronunciation = PhoneticEvaluator({ models.phonetics() }, { models.dictionary() }, { recording ->
             withContext(Dispatchers.Default) { Wav.samples(File(recording.path).readBytes()) }
