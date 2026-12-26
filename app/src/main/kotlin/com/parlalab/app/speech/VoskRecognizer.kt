@@ -49,7 +49,7 @@ class VoskRecognizer(private val models: OfflineModels) : SpeechToTextEngine {
         return List(list.length()) { clean(list.getJSONObject(it).optString("text")) }
     }
 
-    private fun clean(text: String) = text.replace("[unk]", " ").replace(Regex("\\s+"), " ").trim()
+    private fun clean(text: String) = text.replace("[unk]", " ").replace(Regex("\\bi\\b"), "I").replace(Regex("\\s+"), " ").trim()
 
     private companion object { const val RATE = 16_000f; const val CHUNK = 3_200 }
 }

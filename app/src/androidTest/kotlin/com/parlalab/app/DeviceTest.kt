@@ -84,11 +84,18 @@ class DeviceTest {
             assertTrue("$name ${wrong.overall}", wrong.overall < 60)
         }
         val hearing = container.speech.hearing!!
-        assertEquals("i eat eggs with bread and drink coffee", hearing.correct(clip("breakfast"), "i eat eggs with red and drink coffee", listOf("I usually have eggs, bread and a cup of coffee."), Accent.US))
+        assertEquals("I eat eggs with bread and drink coffee", hearing.correct(clip("breakfast"), "I eat eggs with red and drink coffee", listOf("I usually have eggs, bread and a cup of coffee."), Accent.US))
         assertNull("no inventa lo que no se dijo", hearing.correct(clip("car"), "i usually go to work by car", listOf("I usually go to work by bus."), Accent.US))
         val sink = container.speech.pronunciation.evaluate(clip("sink"), "I think it is true.", Accent.US).words.first { it.word == "think" }
         log("think dicho como sink: ${sink.score} ${sink.phonemes.map { "${it.phoneme}:${it.score}${it.heard?.let { h -> "→$h" } ?: ""}" }}")
         assertEquals("s", sink.phonemes.first().heard)
+    }
+
+    @Test fun realMicrophone() = runBlocking {
+        // El micrófono del emulador está en silencio: debe decirlo, no aceptar nada.
+        val problem = try { AppContainer(app).speech.recorder.record { }; null } catch (e: PracticeException) { e.problem }
+        log("micrófono en silencio: $problem")
+        assertTrue("$problem", problem == Problem.NO_SPEECH || problem == Problem.NOISE)
     }
 
     @Test fun voices() = runBlocking {
@@ -107,6 +114,7 @@ class DeviceTest {
     @Test fun roleplay() {
         queue += listOf("car", "reservation", "menu")
         screen.setContent { ParlaTheme { AppNavigation(container) } }
+        waitFor("¿Qué practicamos hoy?")
         shot("01-inicio")
         screen.onNodeWithText("Roleplay").performClick()
         screen.onNodeWithText("Usar ejemplo").performClick()
@@ -149,6 +157,7 @@ class DeviceTest {
         shot("10-progreso")
         screen.onNodeWithContentDescription("Volver").performClick()
         screen.onNodeWithContentDescription("Ajustes").performClick()
+        waitFor("Para aceptar una respuesta")
         shot("11-ajustes")
     }
 }

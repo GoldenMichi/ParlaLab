@@ -82,19 +82,21 @@ object WordAligner {
     fun compare(expected: String, transcript: Transcript, pronunciation: PronunciationResult): Pair<TextComparison, String> {
         val (best, text) = transcript.alternatives.map { compare(expected, it) to it }.maxByOrNull { it.first.score } ?: (compare(expected, "") to "")
         val spoken = pronunciation.words.filter { it.error != WordError.INSERTION }.toMutableList()
-        val words = best.words.map { diff ->
-            val key = diff.expected?.let(TextNormalizer::normalize) ?: return@map diff
+        fun heardAt(i: Int) = best.words.getOrNull(i).let { it == null || it.kind == DiffKind.MATCH }
+        val words = best.words.mapIndexed { i, diff ->
+            val key = diff.expected?.let(TextNormalizer::normalize) ?: return@mapIndexed diff
             val at = spoken.indexOfFirst { TextNormalizer.normalize(it.word) == key }
             val sound = if (at < 0) null else spoken.removeAt(at)
-            if (diff.kind != DiffKind.MATCH && sound != null && soundsRight(sound)) DiffWord(DiffKind.MATCH, diff.expected, diff.expected) else diff
+            if (diff.kind != DiffKind.MATCH && sound != null && soundsRight(sound, between = heardAt(i - 1) && heardAt(i + 1))) DiffWord(DiffKind.MATCH, diff.expected, diff.expected) else diff
         }
         if (words == best.words) return best to text
         val matched = words.count { it.kind == DiffKind.MATCH }
         return TextComparison((100.0 * matched / words.size).roundToInt(), words) to text
     }
 
-    private fun soundsRight(word: WordResult): Boolean =
-        if (word.approximate) word.score >= 45 else word.phonemes.size >= 3 && word.score >= 75
+    /** Las palabras muy cortas ("a", "of") encajan casi con todo: solo valen entre palabras que sí se oyeron. */
+    private fun soundsRight(word: WordResult, between: Boolean): Boolean =
+        if (word.approximate) word.score >= 45 else word.score >= 75 && (word.phonemes.size >= 3 || between)
 
     /** "I'm" se normaliza como dos unidades; en pantalla debe verse como una sola palabra. */
     private fun mergeContractions(diff: List<DiffWord>): List<DiffWord> {

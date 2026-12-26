@@ -17,8 +17,8 @@ class HearingCheck(private val pronunciation: PronunciationEvaluator, private va
         val words = TextNormalizer.splitWords(heard)
         val entries = dictionary()
         val expected = references.flatMap { TextNormalizer.splitWords(it) }.map { w -> w.lowercase().trim { !it.isLetterOrDigit() } }.toSet()
-        val missing = expected.filter { it !in words && it.length > 2 && it in entries }
-        val doubtful = words.indices.filter { words[it] !in expected && words[it] in entries }
+        val missing = expected.filter { m -> words.none { it.equals(m, true) } && m.length > 2 && m in entries }
+        val doubtful = words.indices.filter { words[it].lowercase() !in expected && words[it] in entries }
         val swaps = mutableMapOf<Int, String>()
         for ((index, word) in missing.flatMap { m -> doubtful.map { it to m } }
             .map { (i, m) -> Triple(i, m, likeness(entries.lookup(words[i]), entries.lookup(m))) }

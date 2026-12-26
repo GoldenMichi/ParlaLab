@@ -235,6 +235,15 @@ class PracticeTest {
         assertTrue(com.parlalab.core.text.WordAligner.compare("I live in Huancayo", Transcript(listOf("i live in one cayo")), bad).first.score < 80)
     }
 
+    @Test fun `una palabra corta mal transcrita entre palabras oidas no bloquea`() {
+        val text = "Good evening! We have a reservation for two."
+        val sounds = text.split(' ').map { w -> w.trim('!', '.') }.map { WordResult(it, 90, WordError.NONE, List(if (it == "a") 1 else 4) { PhonemeResult("x", 90) }) }
+        fun score(said: String) = com.parlalab.core.text.WordAligner.compare(text, Transcript(listOf(said)), PronunciationResult(90, 90, 90, 100, 90, sounds)).first.score
+        assertTrue(score("good evening we have the reservation for to you") >= 80)
+        val poor = PronunciationResult(20, 20, 90, 100, 90, sounds.map { it.copy(score = 20) })
+        assertTrue(com.parlalab.core.text.WordAligner.compare(text, Transcript(listOf("i go to work")), poor).first.score < 30)
+    }
+
     @Test fun `faltan voces instaladas`() {
         val cast = VoiceCasting.assign(listOf("A", "B", "C"), voices.take(1))
         assertEquals(3, cast.values.map { it.pitch }.distinct().size); assertEquals(3, cast.values.map { it.id }.distinct().size)

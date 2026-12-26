@@ -282,7 +282,7 @@ private fun stressed(word: WordResult) = "/${word.syllables.firstOrNull { it.str
 @Composable
 fun ScoreBar(label: String, score: Int) = Column(Modifier.semantics(mergeDescendants = true) {}) {
     Row { Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Text("$score", style = MaterialTheme.typography.bodyMedium) }
-    LinearProgressIndicator(progress = { score / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 2.dp), color = scoreColor(score))
+    LinearProgressIndicator(progress = { score / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 2.dp), color = scoreColor(score), trackColor = MaterialTheme.colorScheme.surfaceVariant)
 }
 
 @Composable

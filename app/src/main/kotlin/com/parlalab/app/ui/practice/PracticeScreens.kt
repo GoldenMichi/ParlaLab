@@ -153,7 +153,7 @@ private fun PracticeScaffold(
     ) { padding ->
         if (finished) return@Screen SummaryList(view, padding, onExit)
         Column(Modifier.fillMaxSize().padding(padding)) {
-            LinearProgressIndicator(progress = { if (view.total == 0) 0f else view.index.toFloat() / view.total }, modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(progress = { if (view.total == 0) 0f else view.index.toFloat() / view.total }, modifier = Modifier.fillMaxWidth(), trackColor = MaterialTheme.colorScheme.surfaceVariant)
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val hasFeedback = view.feedback != null
                 if (maxWidth >= 720.dp) Row {
