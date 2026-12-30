@@ -100,9 +100,15 @@ class LocalAi(private val context: Context, private val words: suspend () -> Wor
     private suspend fun translate(text: String): String = lock.withLock {
         val ready = translator ?: run {
             val ids = JSONObject(asset("translator/vocab.json").decodeToString()).let { json -> json.keys().asSequence().associateWith { json.getInt(it) } }
-            Translator(SentencePiece(asset("translator/source.spm")), ids, OnnxTranslation(map("translator/encoder.bin"), map("translator/decoder.bin")).also { network = it })
+            Translator(SentencePiece(asset("translator/source.spm")), ids, openNetwork().also { network = it })
         }.also { translator = it }
         ready.translate(text)
+    }
+
+    private fun openNetwork() = try {
+        OnnxTranslation(map("translator/encoder.bin"), map("translator/decoder.bin"))
+    } catch (e: LinkageError) {
+        throw IllegalStateException("Este teléfono no es compatible con el traductor.", e)
     }
 
     /** SQLite necesita un archivo suelto: se copia la primera vez y cuando cambia el APK de la IA. */
