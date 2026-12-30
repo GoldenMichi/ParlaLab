@@ -1,0 +1,19 @@
+name: Medicion
+on: push
+jobs:
+  m:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          lscpu | grep -E "Model name|^CPU\(s\)"
+          git clone -q https://github.com/ggml-org/whisper.cpp w && cd w && git checkout -q c331e9ca30b539cb5104150cabd654b6d6cd011c
+          cmake -B b -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16 -DGGML_OPENMP=OFF >/dev/null && cmake --build b -j4 --target whisper-cli 2>&1 | tail -1
+          for q in q5_1 q8_0; do curl -sL -o $q.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en-$q.bin; done
+          sha256sum *.bin; ls -l *.bin
+          for q in q5_1 q8_0; do for f in ../wav/*.wav; do ms=$(( ($(stat -c %s $f)-44)/32 )); for m in full tight; do
+            ac=0; [ $m = tight ] && { ac=$(( (ms/20+64+63)/64*64 )); [ $ac -lt 192 ] && ac=192; [ $ac -gt 1500 ] && ac=1500; }
+            ./b/bin/whisper-cli -m $q.bin -f $f -t 4 -bs 1 -bo 1 -nf -nt -sns -ac $ac > o.txt 2> e.txt
+            echo "RES $q $m ac=$ac $(basename $f) ${ms}ms enc=$(grep 'encode time' e.txt | sed 's/.*= *//;s/ ms.*//') total=$(grep 'total time' e.txt | sed 's/.*= *//;s/ ms.*//') |$(tr -d '\n' < o.txt)"
+          done; done; done
