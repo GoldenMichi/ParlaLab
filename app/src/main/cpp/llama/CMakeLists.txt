@@ -1,0 +1,17 @@
+# llama.cpp reducido a lo que usa la app: el motor y el cálculo en CPU.
+# Las variantes de CPU son bibliotecas aparte; chat_engine.cpp carga la que admite el teléfono.
+set(LLAMA_VERSION_MAJOR 0)
+set(LLAMA_VERSION_BASE 0.0.13838)
+set(LLAMA_BUILD_NUMBER 13838)
+set(LLAMA_BUILD_COMMIT 1a8720b)
+set(BUILD_SHARED_LIBS ON)
+set(GGML_BACKEND_DL ON CACHE BOOL "" FORCE)
+set(GGML_CPU_ALL_VARIANTS ON CACHE BOOL "" FORCE)
+set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
+set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
+set(GGML_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(GGML_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+function(llama_add_compile_flags)
+endfunction()
+add_subdirectory(ggml)
+add_subdirectory(src)

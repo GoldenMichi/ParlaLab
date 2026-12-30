@@ -12,6 +12,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "material")
@@ -73,6 +75,48 @@ data class WordEntity(
     val sounds: String
 )
 
+@Entity(tableName = "chat")
+data class ChatEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val topic: String,
+    val updatedAt: Long
+)
+
+@Entity(
+    tableName = "chat_message",
+    foreignKeys = [ForeignKey(entity = ChatEntity::class, parentColumns = ["id"], childColumns = ["chatId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("chatId")]
+)
+data class ChatMessageEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val chatId: Long,
+    val fromAi: Boolean,
+    val text: String,
+    val createdAt: Long
+)
+
+@Dao
+interface ChatDao {
+    @Insert suspend fun insertChat(chat: ChatEntity): Long
+
+    @Insert suspend fun insertMessage(message: ChatMessageEntity): Long
+
+    @Query("UPDATE chat SET updatedAt = :time WHERE id = :id")
+    suspend fun touch(id: Long, time: Long)
+
+    @Query("SELECT * FROM chat WHERE id = :id")
+    suspend fun chat(id: Long): ChatEntity?
+
+    @Query("SELECT * FROM chat ORDER BY updatedAt DESC")
+    fun chats(): Flow<List<ChatEntity>>
+
+    @Query("SELECT * FROM chat_message WHERE chatId = :id ORDER BY id")
+    suspend fun messages(id: Long): List<ChatMessageEntity>
+
+    @Query("DELETE FROM chat WHERE id = :id")
+    suspend fun deleteChat(id: Long)
+}
+
 @Dao
 interface PracticeDao {
     @Insert suspend fun insertSession(session: SessionEntity): Long
@@ -106,12 +150,25 @@ interface PracticeDao {
     suspend fun deleteMaterial(id: Long)
 }
 
-@Database(entities = [MaterialEntity::class, SessionEntity::class, AttemptEntity::class, WordEntity::class], version = 1)
+@Database(entities = [MaterialEntity::class, SessionEntity::class, AttemptEntity::class, WordEntity::class, ChatEntity::class, ChatMessageEntity::class], version = 2)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): PracticeDao
+    abstract fun chats(): ChatDao
 
     companion object {
-        fun open(context: Context): AppDatabase =
-            Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "parlalab.db").build()
+        fun open(context: Context, name: String = "parlalab.db"): AppDatabase =
+            Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, name).addMigrations(addChats).build()
+
+        /** La versión 1.3 agrega las conversaciones; el progreso anterior se conserva. */
+        private val addChats = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `chat` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `topic` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `chat_message` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `chatId` INTEGER NOT NULL, `fromAi` INTEGER NOT NULL, " +
+                        "`text` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`chatId`) REFERENCES `chat`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_chat_message_chatId` ON `chat_message` (`chatId`)")
+            }
+        }
     }
 }

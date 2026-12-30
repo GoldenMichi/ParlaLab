@@ -3,6 +3,21 @@
 set -u
 mkdir -p device-test
 ./gradlew :app:installDebug :app:installDebugAndroidTest || exit 1
+adb install -r ia/build/outputs/apk/ligera/debug/ia-ligera-debug.apk || exit 1
+# AnkiDroid tiene que abrirse una vez para crear su colección
+if adb install -r ankidroid.apk; then
+    adb shell appops set com.ichi2.anki MANAGE_EXTERNAL_STORAGE allow
+    adb shell monkey -p com.ichi2.anki -c android.intent.category.LAUNCHER 1 > /dev/null
+    sleep 12
+    for i in 1 2 3; do
+        adb shell uiautomator dump /sdcard/ui.xml > /dev/null
+        adb shell cat /sdcard/ui.xml | grep -oE 'text="[^"]+"[^>]*bounds="[^"]+"' | sed -E 's/" .*bounds=/" /' | head -20 | sed "s/^/ANKI $i /"
+        at=$(adb shell cat /sdcard/ui.xml | grep -oiE 'text="(Get started|Continue|OK|Grant|Allow)"[^>]*bounds="[^"]+"' | head -1 | grep -oE '[0-9]+' | tail -4 | tr '\n' ' ')
+        [ -n "$at" ] && set -- $at && adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
+        sleep 5
+    done
+    adb shell input keyevent HOME
+fi
 # Los avisos de otras apps del emulador taparían las capturas
 adb shell settings put global hide_error_dialogs 1
 adb logcat -c

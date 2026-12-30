@@ -205,3 +205,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 Whisper: Copyright (c) 2022 OpenAI, con la misma licencia MIT.
+
+==== llama.cpp / ggml ====
+Licencia MIT. Copyright (c) 2023-2026 The ggml authors. El texto es el mismo que el de whisper.cpp, arriba.
+
+==== ONNX Runtime ====
+Licencia MIT. Copyright (c) Microsoft Corporation. El texto de la licencia MIT está arriba.
+
+==== ParlaLab IA (se instala aparte) ====
+Qwen3.5 (Alibaba Cloud), cuantizado por Unsloth: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+OPUS-MT en-es (Universidad de Helsinki, Language Technology Research Group), convertido a ONNX por Xenova: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+Diccionario inglés-español de WikDict (https://www.wikdict.com), con datos de Wiktionary: Creative Commons Attribution-ShareAlike, https://creativecommons.org/licenses/by-sa/4.0/. Se incluye sin modificar.

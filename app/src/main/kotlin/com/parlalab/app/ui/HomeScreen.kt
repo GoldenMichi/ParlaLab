@@ -13,7 +13,7 @@ import com.parlalab.app.R
 import com.parlalab.app.ui.common.*
 
 @Composable
-fun HomeScreen(onRoleplay: () -> Unit, onQa: () -> Unit, onStats: () -> Unit, onSettings: () -> Unit) = Screen(
+fun HomeScreen(onRoleplay: () -> Unit, onQa: () -> Unit, onChat: () -> Unit, onStats: () -> Unit, onSettings: () -> Unit) = Screen(
     title = "ParlaLab", onBack = null,
     actions = {
         IconButton(onClick = onStats) { AppIcon(R.drawable.ic_stats, "Progreso") }
@@ -24,6 +24,7 @@ fun HomeScreen(onRoleplay: () -> Unit, onQa: () -> Unit, onStats: () -> Unit, on
         item { Text("¿Qué practicamos hoy?", style = MaterialTheme.typography.headlineMedium) }
         item { ModeCard("Roleplay", "Interpreta un personaje y conversa con los demás.", R.drawable.ic_people, meaning.characters[0], onRoleplay) }
         item { ModeCard("Question & Answer", "Escucha preguntas y respóndelas con tus palabras.", R.drawable.ic_question, meaning.question, onQa) }
+        item { ModeCard("Conversación con IA", "Chatea en inglés del tema que quieras, por voz o por texto.", R.drawable.ic_chat, meaning.answer, onChat) }
     }
 }
 

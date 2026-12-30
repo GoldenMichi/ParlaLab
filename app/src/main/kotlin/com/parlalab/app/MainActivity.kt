@@ -8,10 +8,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.parlalab.app.ui.*
+import com.parlalab.app.ui.chat.*
 import com.parlalab.app.ui.practice.*
 import com.parlalab.app.ui.setup.*
 
@@ -31,6 +34,8 @@ private object Routes {
     const val ROLEPLAY_PRACTICE = "roleplay/practice"
     const val QA = "qa"
     const val QA_PRACTICE = "qa/practice"
+    const val CHAT = "chat"
+    const val CHAT_ROOM = "chat/{id}"
     const val STATS = "stats"
     const val SETTINGS = "settings"
 }
@@ -41,7 +46,7 @@ internal fun AppNavigation(container: AppContainer, nav: NavHostController = rem
     NavHost(navController = nav, startDestination = Routes.HOME) {
         composable(Routes.HOME) {
             HomeScreen(
-                onRoleplay = { nav.navigate(Routes.ROLEPLAY) }, onQa = { nav.navigate(Routes.QA) },
+                onRoleplay = { nav.navigate(Routes.ROLEPLAY) }, onQa = { nav.navigate(Routes.QA) }, onChat = { nav.navigate(Routes.CHAT) },
                 onStats = { nav.navigate(Routes.STATS) }, onSettings = { nav.navigate(Routes.SETTINGS) }
             )
         }
@@ -56,6 +61,12 @@ internal fun AppNavigation(container: AppContainer, nav: NavHostController = rem
         }
         composable(Routes.QA_PRACTICE) {
             QaPracticeScreen(viewModel { QaViewModel(container) }, viewModel { DrillViewModel(container) }, back)
+        }
+        composable(Routes.CHAT) {
+            ChatSetupScreen(viewModel { ChatSetupViewModel(container) }, back) { id -> nav.navigate("chat/$id") }
+        }
+        composable(Routes.CHAT_ROOM, arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+            ChatScreen(viewModel { ChatViewModel(container, entry.arguments!!.getLong("id")) }, back)
         }
         composable(Routes.STATS) { StatsScreen(viewModel { StatsViewModel(container) }, viewModel { DrillViewModel(container) }, back) }
         composable(Routes.SETTINGS) { SettingsScreen(viewModel { SettingsViewModel(container) }, back) }

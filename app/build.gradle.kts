@@ -16,8 +16,8 @@ android {
         applicationId = "com.parlalab.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         externalNativeBuild { cmake { arguments += "-DANDROID_STL=c++_static" } }
@@ -47,6 +47,8 @@ android {
     // Sin comprimir, el modelo se lee directamente del APK
     androidResources { noCompress += "bin" }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
+    // La conversación necesita 64 bits: su traductor sobra en los demás teléfonos
+    packaging { jniLibs { excludes += "lib/armeabi-v7a/libonnxruntime*.so" } }
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("speech-model"))
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("whisper-model"))
 }
@@ -76,6 +78,7 @@ dependencies {
     // Los .aar traen las bibliotecas nativas para Android
     implementation("com.alphacephei:vosk-android:${libs.versions.vosk.get()}@aar")
     implementation("net.java.dev.jna:jna:${libs.versions.jna.get()}@aar")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:${libs.versions.onnx.get()}")
 }
 
 /**

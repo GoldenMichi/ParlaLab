@@ -1,0 +1,2 @@
+llama.cpp 1a8720b6acdd0732bf045d5b1b31db6cb079a7d9 (b13838). Sin modificar, salvo las carpetas de otros procesadores, que se omitieron.
+En ggml/src/CMakeLists.txt se quitaron variantes de CPU que la app no usa. CMakeLists.txt es propio.

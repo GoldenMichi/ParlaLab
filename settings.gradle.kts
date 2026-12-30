@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "ParlaLab"
-include(":core", ":app")
+include(":core", ":app", ":ia")

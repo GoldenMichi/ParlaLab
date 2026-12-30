@@ -244,7 +244,7 @@ private fun <T : Any> LazyListScope.textEntry(model: SetupViewModel<T>, state: S
     }
 }
 
-private fun LazyListScope.audioOptions(
+internal fun LazyListScope.audioOptions(
     settings: AppSettings, update: ((AppSettings) -> AppSettings) -> Unit, extra: @Composable () -> Unit = {}
 ) = item {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

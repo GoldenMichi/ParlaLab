@@ -7,16 +7,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.io.File
 
 /** Whisper Small en el teléfono, mediante whisper.cpp. */
 class NativeWhisper(assets: AssetManager, path: String) {
     private val handle: Long
     private val oneAtATime = Mutex()
-    private val threads = fastCores()
+    private val threads = Cpu.fastCores()
 
     init {
-        System.loadLibrary(if (isModernCpu()) "whisper_fast" else "whisper_base")
+        System.loadLibrary(if (Cpu.isModern) "whisper_fast" else "whisper_base")
         handle = open(assets, path)
         check(handle != 0L) { "No se pudo abrir el modelo de Whisper." }
     }
@@ -42,21 +41,5 @@ class NativeWhisper(assets: AssetManager, path: String) {
     companion object {
         /** El motor necesita un procesador de 64 bits. */
         fun isSupported(): Boolean = Process.is64Bit()
-
-        private fun isModernCpu(): Boolean {
-            val info = runCatching { File("/proc/cpuinfo").readText() }.getOrDefault("")
-            val features = Regex("(?m)^(?:Features|flags)\\s*:(.*)$").find(info)?.groupValues?.get(1)?.split(' ')?.toSet().orEmpty()
-            return features.containsAll(listOf("asimddp", "asimdhp", "fphp")) || features.containsAll(listOf("avx2", "fma", "f16c", "bmi2"))
-        }
-
-        /** Los núcleos lentos retrasan a los rápidos: se usan solo los rápidos, entre 2 y 4. */
-        private fun fastCores(): Int {
-            val speeds = (0 until Runtime.getRuntime().availableProcessors()).mapNotNull { i ->
-                runCatching { File("/sys/devices/system/cpu/cpu$i/cpufreq/cpuinfo_max_freq").readText().trim().toInt() }.getOrNull()
-            }
-            val slowest = speeds.minOrNull() ?: return Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
-            val fast = speeds.count { it > slowest }
-            return (if (fast == 0) speeds.size else fast).coerceIn(2, 4)
-        }
     }
 }

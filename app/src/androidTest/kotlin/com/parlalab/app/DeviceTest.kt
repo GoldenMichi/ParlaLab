@@ -7,6 +7,12 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.parlalab.app.chat.AiStatus
+import com.parlalab.app.chat.AnkiDroid
+import com.parlalab.app.chat.TextMeaning
+import com.parlalab.app.data.AppDatabase
+import com.parlalab.app.data.ChatEntity
+import com.parlalab.app.data.ChatMessageEntity
 import com.parlalab.app.data.RecognizerEngine
 import com.parlalab.app.speech.NativeWhisper
 import com.parlalab.app.speech.SelectableRecognizer
@@ -19,6 +25,7 @@ import com.parlalab.core.speech.*
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -205,5 +212,120 @@ class DeviceTest {
         screen.onNodeWithContentDescription("Ajustes").performClick()
         waitFor("Para aceptar una respuesta")
         shot("11-ajustes")
+    }
+
+    @Test fun oldProgressSurvivesTheUpdate() = runBlocking {
+        val name = "version1.db"
+        app.deleteDatabase(name)
+        // Base de datos tal como la creaba la versión 1.2
+        app.openOrCreateDatabase(name, 0, null).use { db ->
+            db.execSQL("CREATE TABLE IF NOT EXISTS `material` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `mode` TEXT NOT NULL, `title` TEXT NOT NULL, `text` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `session` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `mode` TEXT NOT NULL, `title` TEXT NOT NULL, `accent` TEXT NOT NULL, `totalItems` INTEGER NOT NULL, `startedAt` INTEGER NOT NULL, `activeMs` INTEGER NOT NULL, `completed` INTEGER NOT NULL)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `attempt` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sessionId` INTEGER NOT NULL, `itemIndex` INTEGER NOT NULL, `prompt` TEXT NOT NULL, `reference` TEXT NOT NULL, `recognized` TEXT NOT NULL, `accepted` INTEGER NOT NULL, `attempt` INTEGER NOT NULL, `contentScore` INTEGER NOT NULL, `pronunciation` INTEGER NOT NULL, `accuracy` INTEGER NOT NULL, `fluency` INTEGER NOT NULL, `completeness` INTEGER NOT NULL, `prosody` INTEGER, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`sessionId`) REFERENCES `session`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_attempt_sessionId` ON `attempt` (`sessionId`)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `word` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sessionId` INTEGER NOT NULL, `word` TEXT NOT NULL, `score` INTEGER NOT NULL, `sounds` TEXT NOT NULL, FOREIGN KEY(`sessionId`) REFERENCES `session`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_word_sessionId` ON `word` (`sessionId`)")
+            db.execSQL("INSERT INTO session VALUES (1, 'ROLEPLAY', 'At the restaurant', 'en-US', 2, 1, 2, 1)")
+            db.version = 1
+        }
+        val database = AppDatabase.open(app, name)
+        assertEquals("At the restaurant", database.dao().sessions().first().single().title)
+        val chat = database.chats().insertChat(ChatEntity(topic = "Viajes", updatedAt = 1))
+        database.chats().insertMessage(ChatMessageEntity(chatId = chat, fromAi = true, text = "Hi!", createdAt = 1))
+        database.chats().deleteChat(chat)
+        assertTrue("al borrar la conversación se van sus mensajes", database.chats().messages(chat).isEmpty())
+        database.close()
+    }
+
+    @Test fun meanings() = runBlocking {
+        assertEquals(AiStatus.READY, container.ai.status())
+        suspend fun ask(selection: String, sentence: String): TextMeaning {
+            val t = System.currentTimeMillis()
+            return container.ai.meaning(selection, sentence).also { log("significado «$selection»: ${it.entries.map { e -> e.kind + "=" + e.translations }} traducción=${it.translation} oración=${it.phraseMeaning} ${System.currentTimeMillis() - t} ms") }
+        }
+        val deadline = ask("deadline", "We have a tight deadline, so the team is working late.")
+        assertTrue("plazo" in deadline.summary && "plazo" in deadline.phraseMeaning!!)
+        val pour = ask("pour", "They pour the concrete early in the morning.")
+        assertTrue(pour.entries.isNotEmpty() && "hormigón" in pour.phraseMeaning!! || "concreto" in pour.phraseMeaning!!)
+        assertTrue(ask("looking forward to", "I'm looking forward to hearing about your trip.").entries.isNotEmpty())
+        assertTrue(ask("went", "I went to Cusco with my family.").entries.isNotEmpty())
+        val whole = "How long have you been studying engineering?"
+        val question = ask(whole, whole)
+        assertTrue(question.translation!!, "ingeniería" in question.translation!! && question.phraseMeaning == null)
+    }
+
+    @Test fun conversation() {
+        val anki = container.anki
+        val ankiReady = anki.isInstalled() && runCatching {
+            instrumentation.uiAutomation.grantRuntimePermission(app.packageName, AnkiDroid.PERMISSION)
+            runBlocking { log("mazos de Anki: ${anki.decks()}") }
+        }.onFailure { log("AnkiDroid no está listo: $it") }.isSuccess
+        container.settings.update { it.copy(chatVoice = true, chatReadsAnswers = true, ankiDeck = null) }
+        queue += listOf("reservation")
+
+        screen.setContent { ParlaTheme { AppNavigation(container) } }
+        shot("20-inicio")
+        screen.onNodeWithText("Conversación con IA").performClick()
+        waitFor("¿De qué quieres hablar?")
+        screen.onNodeWithText("Comida").performClick()
+        shot("21-tema")
+        screen.onNodeWithText("Empezar conversación").performClick()
+        val start = System.currentTimeMillis()
+        fun waitMessages(n: Int) = try {
+            screen.waitUntil(240_000) { screen.onAllNodes(hasContentDescription("Reproducir mensaje") or hasContentDescription("Detener")).fetchSemanticsNodes().size >= n }
+        } catch (e: ComposeTimeoutException) { shot("fallo"); throw AssertionError("No llegó el mensaje $n", e) }
+        waitMessages(1)
+        log("la IA saludó en ${System.currentTimeMillis() - start} ms")
+        shot("22-saludo")
+        screen.onNodeWithText("Hablar").performClick()
+        waitFor("Entendí")
+        shot("23-confirmar")
+        val sent = System.currentTimeMillis()
+        screen.onNodeWithText("Enviar").performClick()
+        waitMessages(3)
+        log("la IA respondió en ${System.currentTimeMillis() - sent} ms")
+        shot("24-respuesta")
+
+        // Mantener pulsada una palabra abre las tres opciones
+        val mine = hasText("reservation", substring = true) and hasClickAction().not()
+        screen.onAllNodes(mine).onLast().performTouchInput { longClick(center) }
+        waitFor("Significado")
+        shot("25-seleccion")
+        screen.onNodeWithText("Reproducir").assertIsDisplayed()
+        screen.onNodeWithText("Significado").performClick()
+        waitFor("En esta oración")
+        shot("26-significado")
+        screen.onNodeWithText("Agregar a Anki").performClick()
+        waitFor("Nueva tarjeta de Anki")
+        if (ankiReady) {
+            waitFor("Mazo: ParlaLab")
+            shot("27-tarjeta")
+            screen.onNodeWithText("Agregar").performClick()
+            waitFor("Tarjeta agregada")
+            shot("28-agregada")
+            app.contentResolver.query(android.net.Uri.parse("content://com.ichi2.anki.flashcards/notes"), null, "tag:ParlaLab deck:ParlaLab", null, null)!!.use { c ->
+                assertTrue("la tarjeta está en el mazo", c.moveToFirst())
+                log("nota en Anki: ${c.getString(c.getColumnIndexOrThrow("flds")).replace("\u001f", " | ")}")
+            }
+            screen.onNodeWithText("Listo").performClick()
+        } else {
+            shot("27-tarjeta")
+            screen.onNodeWithText("Cancelar").performClick()
+        }
+
+        // Por texto
+        screen.onNodeWithContentDescription("Responder por texto").performClick()
+        screen.onNode(hasSetTextAction()).performTextInput("I like ceviche. What means spicy?")
+        screen.onNodeWithContentDescription("Enviar").performClick()
+        waitMessages(5)
+        shot("29-texto")
+        // Al volver, la conversación sigue guardada
+        screen.onNodeWithContentDescription("Volver").performClick()
+        waitFor("Continuar una conversación")
+        shot("30-guardada")
+        runBlocking {
+            val chat = container.chats.chats().first().first()
+            container.chats.messages(chat.id).forEach { log("chat ${if (it.fromAi) "IA" else "YO"}: ${it.text}") }
+        }
     }
 }

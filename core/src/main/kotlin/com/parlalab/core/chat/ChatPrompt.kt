@@ -1,0 +1,75 @@
+package com.parlalab.core.chat
+
+data class ChatMessage(val id: Long, val fromAi: Boolean, val text: String)
+
+/** Modelo de lenguaje que continúa un texto. Implementado en la app con llama.cpp. */
+interface ChatModel {
+    /** [onText] recibe la respuesta acumulada y devuelve false para terminar ahí. */
+    suspend fun complete(prompt: String, maxTokens: Int, onText: (String) -> Boolean): String
+}
+
+/** Instrucciones y formato de la conversación (ChatML, el de la familia Qwen, sin la fase de razonamiento). */
+object ChatPrompt {
+    const val MAX_TOKENS = 120
+    /** Unos 2500 tokens: deja sitio para la respuesta en un contexto de 4096. */
+    private const val MAX_CHARS = 9_000
+    /** Se olvida por bloques: así lo ya calculado sirve durante varios turnos seguidos. */
+    private const val BLOCK = 10
+
+    private const val AI_START = "<|im_start|>assistant\n<think>\n\n</think>\n\n"
+
+    fun instructions(topic: String): String = """
+        You are Alex, a friendly person having a relaxed chat in English with a learner of English. You are talking about: ${clean(topic)}.
+        Rules:
+        - Write one or two short sentences in simple, everyday English, then ask one easy question about the topic.
+        - React to what the learner just said. Never repeat a question you already asked.
+        - If the learner asks what a word means, explain it with easy words and an example.
+        - If the learner writes in Spanish or does not understand, say your last message again with easier English words.
+        - Always write in English. No lists, no emojis, no special formatting.
+    """.trimIndent()
+
+    fun build(topic: String, messages: List<ChatMessage>): String = buildString {
+        append("<|im_start|>system\n").append(instructions(topic)).append("<|im_end|>\n")
+        // La IA abre la conversación, pero el modelo espera que alguien le hable primero.
+        append("<|im_start|>user\nHi Alex!<|im_end|>\n")
+        val kept = messages.drop(firstKept(messages))
+        kept.forEach { m ->
+            append(if (m.fromAi) AI_START else "<|im_start|>user\n").append(clean(m.text)).append("<|im_end|>\n")
+        }
+        append(AI_START)
+    }
+
+    private fun firstKept(messages: List<ChatMessage>): Int {
+        var from = 0
+        while (messages.size - from > BLOCK && messages.drop(from).sumOf { it.text.length + 40 } > MAX_CHARS) from += BLOCK
+        return from
+    }
+
+    /** Un mensaje no puede contener las marcas que separan los turnos. */
+    private fun clean(text: String) = text.replace("<|", "< |").trim()
+
+    /** Un turno breve: termina en la primera pregunta o al cambiar de párrafo. */
+    fun isComplete(soFar: String): Boolean {
+        val text = soFar.trimStart()
+        return text.isNotEmpty() && ('\n' in text || text.trimEnd().endsWith("?") || text.trimEnd().endsWith("?\""))
+    }
+
+    /** Quita adornos y, si se cortó por largo, la frase a medias. */
+    fun tidy(answer: String): String {
+        val text = answer.trim().substringBefore('\n').replace("**", "").replace(Regex("\\s+"), " ").trim()
+        if (text.isEmpty() || text.last() in ".?!\"”') ") return text
+        val end = text.indexOfLast { it in ".?!" }
+        return if (end > 0) text.substring(0, end + 1) else text
+    }
+}
+
+/** Frase de [text] donde está [selection]; la propia selección si no se encuentra. */
+fun sentenceAround(text: String, selection: String): String {
+    val at = text.indexOf(selection)
+    if (at < 0 || selection.isBlank()) return selection.trim()
+    val end = at + selection.length
+    fun isEnd(i: Int) = text[i] == '\n' || (text[i] in ".?!" && (i + 1 >= text.length || text[i + 1].isWhitespace()))
+    val from = (at - 1 downTo 0).firstOrNull { isEnd(it) }?.plus(1) ?: 0
+    val to = ((end - 1).coerceAtLeast(at) until text.length).firstOrNull { isEnd(it) }?.plus(1) ?: text.length
+    return text.substring(from, to).trim()
+}

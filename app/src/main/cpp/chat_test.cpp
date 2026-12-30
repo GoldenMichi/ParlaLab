@@ -1,0 +1,51 @@
+/* chat_test MODELO BIBLIOTECA_CPU SISTEMA.txt FRASES.txt: conversa con un modelo dentro de un archivo mayor, como en el APK. */
+#include <chrono>
+#include <cstdio>
+#include <fcntl.h>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include "chat_engine.h"
+
+int main(int argc, char **argv) {
+    if (argc < 5) return 2;
+    // Tramo desalineado a propósito: en un APK el modelo empieza en cualquier múltiplo de 4
+    std::ifstream model(argv[1], std::ios::binary);
+    const std::string packed = std::string(argv[1]) + ".paquete";
+    { std::ofstream out(packed, std::ios::binary); out << "relleno....."; out << model.rdbuf(); out << "cola"; }
+    struct stat info;
+    stat(argv[1], &info);
+    const int fd = open(packed.c_str(), O_RDONLY);
+    std::atomic<float> progress{0};
+    auto now = [] { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
+    double t = now();
+    ChatEngine *engine = ChatEngine::open(fd, 12, info.st_size, argv[2], 4096, progress);
+    if (engine == nullptr) { puts("NO ABRE"); return 1; }
+    printf("abierto en %.1f s, progreso %.2f\n", now() - t, progress.load());
+
+    std::ifstream system_file(argv[3]), lines(argv[4]);
+    std::stringstream system;
+    system << system_file.rdbuf();
+    std::string prompt = "<|im_start|>system\n" + system.str() + "<|im_end|>\n", line;
+    while (std::getline(lines, line)) {
+        prompt += "<|im_start|>user\n" + line + "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n";
+        std::string answer;
+        double first = 0;
+        t = now();
+        int steps = 0;
+        const bool ok = engine->generate(prompt, 120, 4, answer, [&](const std::string &so_far) {
+            if (first == 0) first = now() - t;
+            steps++;
+            return so_far.back() != '\n' && so_far.back() != '?';
+        });
+        while (!answer.empty() && isspace((unsigned char)answer.back())) answer.pop_back();
+        printf("YO: %s\nIA: %s  [%s, 1.a palabra %.2f s, total %.2f s, %d tokens]\n", line.c_str(), answer.c_str(), ok ? "ok" : "FALLO", first, now() - t, steps);
+        if (!ok) return 1;
+        prompt += answer + "<|im_end|>\n";
+    }
+    delete engine;
+    unlink(packed.c_str());
+}

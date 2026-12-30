@@ -5,13 +5,17 @@
     <!-- Todo se procesa en el teléfono. Se retira el permiso aunque una biblioteca lo pidiera. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Agregar tarjetas a AnkiDroid. Se pide al usar esa opción por primera vez. -->
+    <uses-permission android:name="com.ichi2.anki.permission.READ_WRITE_DATABASE" />
     <uses-feature android:name="android.hardware.microphone" android:required="true" />
 
-    <!-- Necesario desde Android 11 para encontrar el motor de voz del teléfono -->
+    <!-- Necesario desde Android 11 para encontrar el motor de voz del teléfono, los datos de la IA y AnkiDroid -->
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <package android:name="com.parlalab.ia" />
+        <package android:name="com.ichi2.anki" />
     </queries>
 
     <application

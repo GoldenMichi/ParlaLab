@@ -2,7 +2,10 @@ package com.parlalab.app
 
 import android.app.Application
 import android.content.Context
+import com.parlalab.app.chat.AnkiDroid
+import com.parlalab.app.chat.LocalAi
 import com.parlalab.app.data.AppDatabase
+import com.parlalab.app.data.ChatDao
 import com.parlalab.app.data.ProgressRepository
 import com.parlalab.app.data.SettingsRepository
 import com.parlalab.app.speech.*
@@ -40,8 +43,12 @@ class AppContainer(context: Context, recorder: VoiceRecorder? = null) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     val settings = SettingsRepository(context, SelectableRecognizer.recommended(context))
-    val progress = ProgressRepository(AppDatabase.open(context).dao())
+    private val database = AppDatabase.open(context)
+    val progress = ProgressRepository(database.dao())
+    val chats: ChatDao = database.chats()
     val models = OfflineModels(context)
+    val ai = LocalAi(context) { models.meanings() }
+    val anki = AnkiDroid(context)
 
     private val focus = AudioFocus(context)
     val tts = DeviceTts(context, focus)

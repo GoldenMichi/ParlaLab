@@ -23,7 +23,11 @@ data class AppSettings(
     val roleplayAutoAdvance: Boolean = true,
     val questionDisplay: QuestionDisplay = QuestionDisplay.FULL_TEXT,
     val answerDisplay: AnswerDisplay = AnswerDisplay.FULL_AFTER,
-    val qaAutoAdvance: Boolean = false
+    val qaAutoAdvance: Boolean = false,
+    /** Conversación por voz; si no, por texto. */
+    val chatVoice: Boolean = true,
+    val chatReadsAnswers: Boolean = true,
+    val ankiDeck: String? = null
 )
 
 class SettingsRepository(context: Context, private val recommended: RecognizerEngine) {
@@ -42,7 +46,8 @@ class SettingsRepository(context: Context, private val recommended: RecognizerEn
             .putString("roleplayAid", s.roleplayAid.name).putBoolean("referenceFirst", s.playReferenceFirst)
             .putBoolean("showTranscript", s.showTranscript).putBoolean("roleplayAuto", s.roleplayAutoAdvance)
             .putString("questionDisplay", s.questionDisplay.name).putString("answerDisplay", s.answerDisplay.name)
-            .putBoolean("qaAuto", s.qaAutoAdvance)
+            .putBoolean("qaAuto", s.qaAutoAdvance).putBoolean("chatVoice", s.chatVoice).putBoolean("chatReads", s.chatReadsAnswers)
+            .putString("ankiDeck", s.ankiDeck)
             .apply()
     }
 
@@ -63,7 +68,10 @@ class SettingsRepository(context: Context, private val recommended: RecognizerEn
             roleplayAutoAdvance = prefs.getBoolean("roleplayAuto", d.roleplayAutoAdvance),
             questionDisplay = enumOr("questionDisplay", d.questionDisplay),
             answerDisplay = enumOr("answerDisplay", d.answerDisplay),
-            qaAutoAdvance = prefs.getBoolean("qaAuto", d.qaAutoAdvance)
+            qaAutoAdvance = prefs.getBoolean("qaAuto", d.qaAutoAdvance),
+            chatVoice = prefs.getBoolean("chatVoice", d.chatVoice),
+            chatReadsAnswers = prefs.getBoolean("chatReads", d.chatReadsAnswers),
+            ankiDeck = prefs.getString("ankiDeck", null)
         )
     }
 
