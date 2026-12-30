@@ -33,5 +33,5 @@ adb logcat -d > device-test/logcat.txt
 adb pull /sdcard/Android/data/com.parlalab.app/files/shots device-test/ || true
 for f in device-test/shots/*.jpg; do echo "CAPTURA $(basename $f) $(base64 -w0 $f)"; done
 grep -E "ParlaTest|ParlaChat" device-test/logcat.txt
-grep -E " E AndroidRuntime: | F (DEBUG|libc) |lowmemorykiller|has died|ANR in" device-test/logcat.txt | head -80
+grep -E " E AndroidRuntime: | F (DEBUG|libc) |lmkd|lowmemorykiller|parlalab.*has died|ANR in|Zygote.*signal" device-test/logcat.txt | head -80
 grep -q "^OK (" device-test/resultado.txt

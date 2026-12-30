@@ -43,6 +43,7 @@ class LocalAi(private val context: Context, private val words: suspend () -> Wor
     @Volatile private var opening: NativeChat? = null
     private var chat: NativeChat? = null
     private var translator: Translator? = null
+    private var network: OnnxTranslation? = null
     private var dictionary: SQLiteDatabase? = null
 
     fun status(): AiStatus = when {
@@ -97,7 +98,7 @@ class LocalAi(private val context: Context, private val words: suspend () -> Wor
     private suspend fun translate(text: String): String = lock.withLock {
         val ready = translator ?: run {
             val ids = JSONObject(asset("translator/vocab.json").decodeToString()).let { json -> json.keys().asSequence().associateWith { json.getInt(it) } }
-            Translator(SentencePiece(asset("translator/source.spm")), ids, OnnxTranslation(map("translator/encoder.bin"), map("translator/decoder.bin")))
+            Translator(SentencePiece(asset("translator/source.spm")), ids, OnnxTranslation(map("translator/encoder.bin"), map("translator/decoder.bin")).also { network = it })
         }.also { translator = it }
         ready.translate(text)
     }
@@ -118,13 +119,16 @@ class LocalAi(private val context: Context, private val words: suspend () -> Wor
     /** Una pantalla de conversación empieza a usar la IA. */
     fun enter() { screens.incrementAndGet() }
 
-    /** Al cerrarse la última, se libera el modelo: ocupa demasiada memoria para dejarlo abierto. */
+    /** Al cerrarse la última, se liberan los modelos: ocupan demasiada memoria para dejarlos abiertos. */
     suspend fun leave() {
         screens.decrementAndGet()
         lock.withLock {
             if (screens.get() > 0) return
             chat?.close()
             chat = null
+            network?.close()
+            network = null
+            translator = null
         }
     }
 

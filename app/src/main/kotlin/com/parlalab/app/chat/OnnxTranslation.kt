@@ -10,7 +10,13 @@ import java.nio.LongBuffer
 /** Traductor inglés-español OPUS-MT con ONNX Runtime. Los modelos se leen directamente del APK. */
 class OnnxTranslation(encoder: ByteBuffer, decoder: ByteBuffer) : TranslationNetwork, AutoCloseable {
     private val env = OrtEnvironment.getEnvironment()
-    private val options = OrtSession.SessionOptions().apply { setIntraOpNumThreads(2) }
+    private val options = OrtSession.SessionOptions().apply {
+        setIntraOpNumThreads(2)
+        // Menos memoria a cambio de algo de velocidad: convive con la IA y con Whisper.
+        setMemoryPatternOptimization(false)
+        setCPUArenaAllocator(false)
+        addConfigEntry("session.disable_prepacking", "1")
+    }
     private val encoder = env.createSession(encoder, options)
     private val decoder = env.createSession(decoder, options)
 

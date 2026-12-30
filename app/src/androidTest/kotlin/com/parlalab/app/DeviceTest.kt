@@ -71,6 +71,11 @@ class DeviceTest {
 
     private fun log(text: String) = Log.i("ParlaTest", text)
 
+    private fun memory(moment: String) {
+        val status = File("/proc/self/status").readLines().filter { it.startsWith("VmRSS") || it.startsWith("RssAnon") || it.startsWith("VmSwap") }.joinToString { it.replace(Regex("\\s+"), " ") }
+        log("memoria $moment: $status; libre ${File("/proc/meminfo").readLines().first { it.startsWith("MemAvailable") }.replace(Regex("\\s+"), " ")}")
+    }
+
     private fun shot(name: String) {
         screen.waitForIdle()
         Thread.sleep(700)
@@ -242,6 +247,7 @@ class DeviceTest {
 
     @Test fun meanings() = runBlocking {
         assertEquals(AiStatus.READY, container.ai.status())
+        memory("antes del traductor")
         suspend fun ask(selection: String, sentence: String): TextMeaning {
             val t = System.currentTimeMillis()
             return container.ai.meaning(selection, sentence).also { log("significado «$selection»: ${it.entries.map { e -> e.kind + "=" + e.translations }} traducción=${it.translation} oración=${it.phraseMeaning} ${System.currentTimeMillis() - t} ms") }
@@ -255,6 +261,9 @@ class DeviceTest {
         val whole = "How long have you been studying engineering?"
         val question = ask(whole, whole)
         assertTrue(question.translation!!, "ingeniería" in question.translation!! && question.phraseMeaning == null)
+        memory("con el traductor")
+        container.ai.enter(); container.ai.leave()
+        memory("sin el traductor")
     }
 
     @Test fun localAi() = runBlocking {
@@ -292,11 +301,13 @@ class DeviceTest {
             screen.waitUntil(240_000) { screen.onAllNodes(hasContentDescription("Reproducir mensaje") or hasContentDescription("Detener")).fetchSemanticsNodes().size >= n }
         } catch (e: ComposeTimeoutException) { shot("fallo"); throw AssertionError("No llegó el mensaje $n", e) }
         waitMessages(1)
+        memory("con la IA")
         log("la IA saludó en ${System.currentTimeMillis() - start} ms")
         shot("22-saludo")
         screen.onNodeWithText("Hablar").performClick()
         waitFor("Entendí")
         shot("23-confirmar")
+        memory("con la IA y Whisper")
         val sent = System.currentTimeMillis()
         screen.onNodeWithText("Enviar").performClick()
         waitMessages(3)
@@ -311,6 +322,7 @@ class DeviceTest {
         screen.onNodeWithText("Reproducir").assertIsDisplayed()
         screen.onNodeWithText("Significado").performClick()
         waitFor("En esta oración")
+        memory("con la IA y el traductor")
         shot("26-significado")
         screen.onNodeWithText("Agregar a Anki").performClick()
         waitFor("Nueva tarjeta de Anki")
