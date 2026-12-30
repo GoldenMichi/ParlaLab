@@ -20,6 +20,7 @@ if adb install -r ankidroid.apk; then
 fi
 # Los avisos de otras apps del emulador taparían las capturas
 adb shell settings put global hide_error_dialogs 1
+adb logcat -G 16M
 adb logcat -c
 adb shell am instrument -w com.parlalab.app.test/androidx.test.runner.AndroidJUnitRunner | tee device-test/resultado.txt
 # La app tal como la abre el usuario
@@ -32,5 +33,5 @@ adb logcat -d > device-test/logcat.txt
 adb pull /sdcard/Android/data/com.parlalab.app/files/shots device-test/ || true
 for f in device-test/shots/*.jpg; do echo "CAPTURA $(basename $f) $(base64 -w0 $f)"; done
 grep -E "ParlaTest|ParlaChat" device-test/logcat.txt
-grep -E "FATAL EXCEPTION|AndroidRuntime" -A 15 device-test/logcat.txt | head -60
+grep -E " E AndroidRuntime: | F (DEBUG|libc) |lowmemorykiller|has died|ANR in" device-test/logcat.txt | head -80
 grep -q "^OK (" device-test/resultado.txt

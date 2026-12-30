@@ -12,8 +12,8 @@ struct llama_sampler;
 
 class ChatEngine {
 public:
-    /** Lee el modelo desde un tramo de un archivo abierto (el APK), sin copiarlo. [backend] es la biblioteca de cálculo para este procesador. */
-    static ChatEngine *open(int fd, int64_t offset, int64_t length, const char *backend, int context_size, std::atomic<float> &progress);
+    /** Lee el modelo desde un tramo de un archivo abierto (el APK), sin copiarlo. [backends] son las bibliotecas de cálculo separadas por comas: se usa la primera que admita este procesador. */
+    static ChatEngine *open(int fd, int64_t offset, int64_t length, const char *backends, int context_size, std::atomic<float> &progress);
     ~ChatEngine();
 
     /**

@@ -9,7 +9,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.parlalab.app.chat.AiStatus
 import com.parlalab.app.chat.AnkiDroid
-import com.parlalab.app.chat.NativeChat
 import com.parlalab.app.chat.TextMeaning
 import com.parlalab.app.data.AppDatabase
 import com.parlalab.app.data.ChatEntity
@@ -258,25 +257,17 @@ class DeviceTest {
         assertTrue(question.translation!!, "ingeniería" in question.translation!! && question.phraseMeaning == null)
     }
 
-    /** Velocidad de la IA sin nada más en marcha, para saber qué parte es del emulador. */
-    @Test fun aiSpeed() = runBlocking {
+    @Test fun localAi() = runBlocking {
         val start = System.currentTimeMillis()
-        val chat = container.ai.chat() as NativeChat
-        log("IA abierta en ${System.currentTimeMillis() - start} ms con ${Cpu.chatVariant()}; por defecto ${Cpu.fastCores()} hilos")
-        val history = mutableListOf<ChatMessage>()
-        for ((i, threads) in listOf(2, 3, 4, 2).withIndex()) {
-            chat.threads = threads
-            val t = System.currentTimeMillis()
-            val answer = ChatPrompt.tidy(chat.complete(ChatPrompt.build("travel", history), 60) { !ChatPrompt.isComplete(it) })
-            log("$threads hilos: «$answer» ${System.currentTimeMillis() - t} ms")
-            assertTrue(answer.isNotEmpty())
-            history += ChatMessage(2L * i, true, answer)
-            history += ChatMessage(2L * i + 1, false, "I went to Cusco with my family last year. It was very beautiful.")
-        }
+        val chat = container.ai.chat()
+        log("IA abierta en ${System.currentTimeMillis() - start} ms, ${Cpu.fastCores()} hilos")
+        val history = listOf(ChatMessage(1, true, "Hi! Where do you like to travel?"), ChatMessage(2, false, "I went to Cusco."))
         // Al salir a mitad de una respuesta, la siguiente funciona.
         val job = launch { chat.complete(ChatPrompt.build("travel", history), 60) { true } }
         delay(400); job.cancelAndJoin()
-        assertTrue(chat.complete(ChatPrompt.build("travel", history), 20) { true }.isNotEmpty())
+        val answer = chat.complete(ChatPrompt.build("travel", history), 30) { !ChatPrompt.isComplete(it) }
+        log("respuesta: «$answer»")
+        assertTrue(answer.isNotEmpty())
         container.ai.enter(); container.ai.leave()
     }
 

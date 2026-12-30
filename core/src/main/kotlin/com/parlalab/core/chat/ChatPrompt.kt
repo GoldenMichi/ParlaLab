@@ -16,6 +16,13 @@ object ChatPrompt {
     /** Se olvida por bloques: así lo ya calculado sirve durante varios turnos seguidos. */
     private const val BLOCK = 10
 
+    /** Los modelos pequeños no siempre deducen qué hacer cuando el usuario se pierde: se les dice. */
+    private const val SIMPLER = " (I did not understand your last message. Say it again in English with fewer and easier words.)"
+    private val lost = Regex(
+        "\\bno (te |le |lo |la )?(entend|entiend|comprend)|\\brep(it|et|eat)|m[aá]s (f[aá]cil|despacio|simple|sencillo)|\\b(don'?t|do not|didn'?t|did not|can'?t) (understand|get it)|say (that|it) again|what do you mean",
+        RegexOption.IGNORE_CASE
+    )
+
     private const val AI_START = "<|im_start|>assistant\n<think>\n\n</think>\n\n"
 
     fun instructions(topic: String): String = """
@@ -34,7 +41,9 @@ object ChatPrompt {
         append("<|im_start|>user\nHi Alex!<|im_end|>\n")
         val kept = messages.drop(firstKept(messages))
         kept.forEach { m ->
-            append(if (m.fromAi) AI_START else "<|im_start|>user\n").append(clean(m.text)).append("<|im_end|>\n")
+            append(if (m.fromAi) AI_START else "<|im_start|>user\n").append(clean(m.text))
+            if (!m.fromAi && lost.containsMatchIn(m.text)) append(SIMPLER)
+            append("<|im_end|>\n")
         }
         append(AI_START)
     }
@@ -48,11 +57,13 @@ object ChatPrompt {
     /** Un mensaje no puede contener las marcas que separan los turnos. */
     private fun clean(text: String) = text.replace("<|", "< |").trim()
 
-    /** Un turno breve: termina en la primera pregunta o al cambiar de párrafo. */
+    /** Un turno breve: termina en la primera pregunta, al cambiar de párrafo o tras cuatro oraciones. */
     fun isComplete(soFar: String): Boolean {
         val text = soFar.trimStart()
-        return text.isNotEmpty() && ('\n' in text || text.trimEnd().endsWith("?") || text.trimEnd().endsWith("?\""))
+        return text.isNotEmpty() && ('\n' in text || text.trimEnd().endsWith("?") || text.trimEnd().endsWith("?\"") || sentenceEnd.findAll(text).count() >= 4)
     }
+
+    private val sentenceEnd = Regex("[.!?][\"”)]*\\s")
 
     /** Quita adornos y, si se cortó por largo, la frase a medias. */
     fun tidy(answer: String): String {

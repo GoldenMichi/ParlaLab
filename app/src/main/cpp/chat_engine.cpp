@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <memory>
 #include <mutex>
+#include <sstream>
 #include <vector>
 
 #include <unistd.h>
@@ -65,11 +66,14 @@ size_t complete_utf8(const std::string &text) {
 
 } // namespace
 
-ChatEngine *ChatEngine::open(int fd, int64_t offset, int64_t length, const char *backend, int context_size, std::atomic<float> &progress) {
+ChatEngine *ChatEngine::open(int fd, int64_t offset, int64_t length, const char *backends, int context_size, std::atomic<float> &progress) {
     static std::mutex loading;
     std::lock_guard<std::mutex> lock(loading);
     llama_log_set([](ggml_log_level, const char *, void *) {}, nullptr);
-    if (ggml_backend_reg_by_name("CPU") == nullptr && ggml_backend_load(backend) == nullptr) return nullptr;
+    std::stringstream options(backends);
+    std::string library;
+    while (ggml_backend_reg_by_name("CPU") == nullptr && std::getline(options, library, ',')) ggml_backend_load(library.c_str());
+    if (ggml_backend_reg_by_name("CPU") == nullptr) return nullptr;
 
     Slice slice{fd, offset, length, 0};
     std::unique_ptr<FILE, int (*)(FILE *)> file(open_slice(&slice), fclose);

@@ -87,7 +87,7 @@ fun SelectableText(text: String, spoken: IntRange?, highlight: Color, style: Tex
 /** Encima de la selección o, si no cabe, debajo de ella y de sus tiradores. */
 private class NearSelection(private val area: Rect, private val gap: Int) : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
-        val x = (area.center.x - popupContentSize.width / 2).toInt().coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
+        val x = (area.center.x - popupContentSize.width / 2).toInt().coerceIn(gap, (windowSize.width - popupContentSize.width - gap).coerceAtLeast(gap))
         val above = area.top.toInt() - popupContentSize.height - gap
         val y = if (above > gap * 4) above else (area.bottom.toInt() + gap * 4).coerceAtMost((windowSize.height - popupContentSize.height).coerceAtLeast(0))
         return IntOffset(x, y)

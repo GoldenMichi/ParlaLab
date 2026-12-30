@@ -24,7 +24,7 @@ class NativeChat : ChatModel {
     val loading: Float get() = progress()
 
     fun open(model: AssetFileDescriptor) {
-        handle = open(model.parcelFileDescriptor.fd, model.startOffset, model.length, "libggml-cpu-${Cpu.chatVariant()}.so", CONTEXT)
+        handle = open(model.parcelFileDescriptor.fd, model.startOffset, model.length, Cpu.chatLibraries.joinToString(","), CONTEXT)
         check(handle != 0L) { "No se pudo abrir el modelo de conversación." }
     }
 
@@ -43,8 +43,7 @@ class NativeChat : ChatModel {
                 withContext(NonCancellable) { work.join() }
             }
             listener = null
-            val writing = SystemClock.elapsedRealtime() - first
-            Log.i("ParlaChat", "$threads hilos: empezó a los ${first - start} ms; $steps tokens en $writing ms")
+            if (steps > 0) Log.i("ParlaChat", "$threads hilos: empezó a los ${first - start} ms; $steps tokens en ${SystemClock.elapsedRealtime() - first} ms")
         }
     }
 
@@ -58,7 +57,7 @@ class NativeChat : ChatModel {
     @Keep // Lo llama el código nativo
     private fun onText(utf8: ByteArray): Boolean = listener?.invoke(utf8.decodeToString()) ?: false
 
-    private external fun open(fd: Int, offset: Long, length: Long, backend: String, contextSize: Int): Long
+    private external fun open(fd: Int, offset: Long, length: Long, backends: String, contextSize: Int): Long
     private external fun progress(): Float
     private external fun generate(handle: Long, prompt: ByteArray, maxTokens: Int, threads: Int): ByteArray?
     private external fun cancel(handle: Long)

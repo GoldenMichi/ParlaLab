@@ -1,6 +1,7 @@
 /* chat_test MODELO BIBLIOTECA_CPU SISTEMA.txt FRASES.txt: conversa con un modelo dentro de un archivo mayor, como en el APK. */
 #include <chrono>
 #include <cstdio>
+#include <cstring>
 #include <fcntl.h>
 #include <fstream>
 #include <iostream>
@@ -39,7 +40,9 @@ int main(int argc, char **argv) {
         const bool ok = engine->generate(prompt, 120, 4, answer, [&](const std::string &so_far) {
             if (first == 0) first = now() - t;
             steps++;
-            return so_far.back() != '\n' && so_far.back() != '?';
+            int sentences = 0; // Las mismas reglas que ChatPrompt.isComplete
+            for (size_t i = 0; i + 1 < so_far.size(); i++) if (strchr(".!?", so_far[i]) && isspace((unsigned char)so_far[i + 1])) sentences++;
+            return so_far.back() != '\n' && so_far.back() != '?' && sentences < 4;
         });
         while (!answer.empty() && isspace((unsigned char)answer.back())) answer.pop_back();
         printf("YO: %s\nIA: %s  [%s, 1.a palabra %.2f s, total %.2f s, %d tokens]\n", line.c_str(), answer.c_str(), ok ? "ok" : "FALLO", first, now() - t, steps);

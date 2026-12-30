@@ -135,6 +135,11 @@ class ChatTest {
 
     @Test fun `respuestas breves y enteras`() {
         assertTrue(ChatPrompt.isComplete("Nice. Do you?")); assertTrue(ChatPrompt.isComplete("Nice.\n\nOther")); assertFalse(ChatPrompt.isComplete("\n\nNice. Do you"))
+        assertFalse(ChatPrompt.isComplete("One. Two. Three. It costs 5.30")); assertTrue(ChatPrompt.isComplete("One. Two. Three. Four. Fi"))
+        assertEquals("One. Two. Three. Four.", ChatPrompt.tidy("One. Two. Three. Four. Fi"))
+        fun helps(said: String) = "easier words" in ChatPrompt.build("food", listOf(ChatMessage(1, false, said)))
+        listOf("No entiendo, puedes repetir más fácil?", "Sorry, no entendí.", "I don't understand", "Can you repeat please?", "What do you mean?").forEach { assertTrue(it, helps(it)) }
+        listOf("I understand it", "My phone is easy to use", "No, I like fish").forEach { assertFalse(it, helps(it)) }
         assertEquals("Nice. I see.", ChatPrompt.tidy("Nice. I see. Then we wen"))
         assertEquals("A deadline is a limit.", ChatPrompt.tidy(" A **deadline** is a limit.\n\nMore"))
         assertEquals("ok bye", ChatPrompt.tidy("ok bye"))
