@@ -20,7 +20,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: app/build/downloads
-          key: vosk-model-small-en-us-0.15
+          key: vosk-small-en-0.15-whisper-small-en-q8
       - name: Pruebas del núcleo y APK
         run: ./gradlew :core:test :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4

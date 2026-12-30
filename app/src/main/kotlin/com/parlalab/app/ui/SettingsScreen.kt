@@ -12,13 +12,22 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parlalab.app.AppContainer
 import com.parlalab.app.data.AppSettings
+import com.parlalab.app.data.RecognizerEngine
+import com.parlalab.app.speech.NativeWhisper
 import com.parlalab.app.ui.common.*
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     val settings: StateFlow<AppSettings> = container.settings.settings
     fun update(change: (AppSettings) -> AppSettings) = container.settings.update(change)
+
+    /** Carga el motor ya, para que el próximo intento no espere. */
+    fun choose(engine: RecognizerEngine) {
+        update { it.copy(recognizer = engine) }
+        container.appScope.launch { runCatching { container.models.warmUp(engine) } }
+    }
 }
 
 @Composable
@@ -39,6 +48,15 @@ fun SettingsScreen(model: SettingsViewModel, onBack: () -> Unit) {
                     { v -> model.update { it.copy(thresholds = it.thresholds.copy(pronunciationRequiredInQa = v)) } },
                     detail = "Si lo apagas, basta con que el significado sea correcto."
                 )
+            }
+            item {
+                SectionTitle("Reconocimiento de voz")
+                if (NativeWhisper.isSupported()) RadioChoices(
+                    listOf(
+                        Choice(RecognizerEngine.WHISPER, "Whisper Small", "Entiende mejor. Tarda más y gasta más batería"),
+                        Choice(RecognizerEngine.VOSK, "Vosk", "Más rápido. Recomendado en teléfonos sencillos")
+                    ), s.recognizer
+                ) { v -> model.choose(v) } else Hint("Este teléfono usa Vosk. Whisper necesita un procesador de 64 bits.")
             }
             item {
                 SectionTitle("Silencio para terminar de grabar")

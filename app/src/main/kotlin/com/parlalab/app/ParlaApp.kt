@@ -30,7 +30,7 @@ class ParlaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         // Si falla, el aviso aparece al evaluar el primer intento.
-        container.appScope.launch { runCatching { container.models.warmUp() } }
+        container.appScope.launch { runCatching { container.models.warmUp(container.settings.settings.value.recognizer) } }
     }
 }
 
@@ -39,7 +39,7 @@ class AppContainer(context: Context, recorder: VoiceRecorder? = null) {
     /** Para guardar el cierre de una sesión aunque su pantalla ya no exista. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    val settings = SettingsRepository(context)
+    val settings = SettingsRepository(context, SelectableRecognizer.recommended(context))
     val progress = ProgressRepository(AppDatabase.open(context).dao())
     val models = OfflineModels(context)
 
@@ -51,7 +51,7 @@ class AppContainer(context: Context, recorder: VoiceRecorder? = null) {
     val speech = SpeechKit(
         tts = tts,
         recorder = recorder ?: WavRecorder(context, focus) { settings.settings.value.silenceMs },
-        stt = VoskRecognizer(models),
+        stt = SelectableRecognizer(WhisperRecognizer(models), VoskRecognizer(models), models) { settings.settings.value.recognizer },
         pronunciation = phonetics,
         semantic = LocalSemanticEvaluator({ models.meanings() }, { it in models.dictionary() }),
         clips = ClipPlayer(focus),

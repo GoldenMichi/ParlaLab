@@ -14,7 +14,8 @@ class HearingCheck(private val pronunciation: PronunciationEvaluator, private va
 
     /** Transcripción corregida, o null si el audio no respalda ningún cambio. */
     suspend fun correct(recording: Recording, heard: String, references: List<String>, accent: Accent): String? {
-        val words = TextNormalizer.splitWords(heard)
+        // Whisper escribe con puntuación: "red," debe compararse como "red".
+        val words = TextNormalizer.splitWords(heard).map { w -> w.trim { !it.isLetterOrDigit() } }
         val entries = dictionary()
         val expected = references.flatMap { TextNormalizer.splitWords(it) }.map { w -> w.lowercase().trim { !it.isLetterOrDigit() } }.toSet()
         val missing = expected.filter { m -> words.none { it.equals(m, true) } && m.length > 2 && m in entries }

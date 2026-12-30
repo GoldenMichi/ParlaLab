@@ -16,11 +16,11 @@ android {
         applicationId = "com.parlalab.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
-        externalNativeBuild { cmake { arguments += "-DANDROID_STL=none" } }
+        externalNativeBuild { cmake { arguments += "-DANDROID_STL=c++_static" } }
     }
 
     // Clave de depuración incluida en el proyecto (no es secreta): así cada APK nuevo
@@ -44,8 +44,11 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+    // Sin comprimir, el modelo se lee directamente del APK
+    androidResources { noCompress += "bin" }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("speech-model"))
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("whisper-model"))
 }
 
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
@@ -104,4 +107,30 @@ val downloadSpeechModel by tasks.registering {
         }
     }
 }
-tasks.named("preBuild") { dependsOn(downloadSpeechModel) }
+
+/** Whisper Small para inglés (MIT, 264 MB), convertido por el proyecto whisper.cpp. */
+val downloadWhisperModel by tasks.registering {
+    val sha256 = "67a179f608ea6114bd3fdb9060e762b588a3fb3bd00c4387971be4d177958067"
+    val output = layout.buildDirectory.file("whisper-model/whisper/model.bin")
+    outputs.dir(layout.buildDirectory.dir("whisper-model"))
+    inputs.property("model", sha256)
+    doLast {
+        fun hash(file: File): String {
+            val digest = MessageDigest.getInstance("SHA-256")
+            file.inputStream().use { input ->
+                val buffer = ByteArray(1 shl 20)
+                while (true) { val n = input.read(buffer); if (n < 0) break; digest.update(buffer, 0, n) }
+            }
+            return digest.digest().joinToString("") { "%02x".format(it) }
+        }
+        val cached = layout.buildDirectory.file("downloads/whisper-small-en-q8.bin").get().asFile
+        if (!cached.exists() || hash(cached) != sha256) {
+            cached.parentFile.mkdirs()
+            URI("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en-q8_0.bin").toURL().openStream()
+                .use { input -> cached.outputStream().use { input.copyTo(it) } }
+        }
+        check(hash(cached) == sha256) { "El modelo de Whisper descargado está dañado. Vuelve a compilar." }
+        cached.copyTo(output.get().asFile, overwrite = true)
+    }
+}
+tasks.named("preBuild") { dependsOn(downloadSpeechModel, downloadWhisperModel) }

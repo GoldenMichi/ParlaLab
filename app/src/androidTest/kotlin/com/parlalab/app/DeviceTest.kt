@@ -7,11 +7,19 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.parlalab.app.data.RecognizerEngine
+import com.parlalab.app.speech.NativeWhisper
+import com.parlalab.app.speech.SelectableRecognizer
+import com.parlalab.app.speech.VoskRecognizer
+import com.parlalab.app.speech.WhisperRecognizer
 import com.parlalab.app.ui.ParlaTheme
 import com.parlalab.core.model.Accent
 import com.parlalab.core.model.Speed
 import com.parlalab.core.speech.*
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Before
@@ -42,6 +50,7 @@ class DeviceTest {
     @Before fun prepare() {
         instrumentation.uiAutomation.grantRuntimePermission(app.packageName, android.Manifest.permission.RECORD_AUDIO)
         container = AppContainer(app, prepared)
+        container.settings.update { it.copy(recognizer = RecognizerEngine.WHISPER) }
     }
 
     private fun clip(name: String): Recording {
@@ -59,7 +68,7 @@ class DeviceTest {
         instrumentation.uiAutomation.takeScreenshot()?.let { image -> File(folder, "$name.jpg").outputStream().use { Bitmap.createScaledBitmap(image, 450, 450 * image.height / image.width, true).compress(Bitmap.CompressFormat.JPEG, 72, it) } }
     }
 
-    private fun waitFor(text: String, seconds: Long = 90) = try {
+    private fun waitFor(text: String, seconds: Long = 240) = try {
         screen.waitUntil(seconds * 1000) { screen.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
     } catch (e: ComposeTimeoutException) {
         shot("fallo"); throw AssertionError("No apareció «$text»", e)
@@ -67,7 +76,7 @@ class DeviceTest {
 
     @Test fun engines() = runBlocking {
         val start = System.currentTimeMillis()
-        container.models.warmUp()
+        container.models.warmUp(RecognizerEngine.VOSK)
         log("carga de motores: ${System.currentTimeMillis() - start} ms")
         val expected = mapOf(
             "human" to "go forward ten meters", "reservation" to "Good evening! We have a reservation for two.", "menu" to "Thank you. Could we see the menu, please?",
@@ -75,7 +84,7 @@ class DeviceTest {
         )
         for ((name, text) in expected) {
             val t0 = System.currentTimeMillis()
-            val heard = container.speech.stt.transcribe(clip(name))
+            val heard = VoskRecognizer(container.models).transcribe(clip(name))
             val t1 = System.currentTimeMillis()
             val good = container.speech.pronunciation.evaluate(clip(name), text, Accent.US)
             val t2 = System.currentTimeMillis()
@@ -90,6 +99,31 @@ class DeviceTest {
         val sink = container.speech.pronunciation.evaluate(clip("sink"), "I think it is true.", Accent.US).words.first { it.word == "think" }
         log("think dicho como sink: ${sink.score} ${sink.phonemes.map { "${it.phoneme}:${it.score}${it.heard?.let { h -> "→$h" } ?: ""}" }}")
         assertEquals("s", sink.phonemes.first().heard)
+    }
+
+    @Test fun whisper() = runBlocking {
+        assertTrue(NativeWhisper.isSupported())
+        log("motor recomendado aquí: ${SelectableRecognizer.recommended(app)}")
+        val start = System.currentTimeMillis()
+        container.models.whisper()
+        log("whisper cargado en ${System.currentTimeMillis() - start} ms")
+        val engine = WhisperRecognizer(container.models)
+        val expected = mapOf("human" to "meters", "reservation" to "reservation for two", "menu" to "could we see the menu", "wake" to "I get up at", "car" to "I usually go to work by car", "bus" to "I take the bus", "breakfast" to "eggs with bread and drink coffee")
+        for ((name, words) in expected) {
+            val t = System.currentTimeMillis()
+            val heard = engine.transcribe(clip(name)).best
+            log("whisper $name: «$heard» ${System.currentTimeMillis() - t} ms")
+            assertTrue("$name: $heard", heard.contains(words, ignoreCase = true))
+        }
+        for (name in listOf("silence", "noise")) {
+            val heard = engine.transcribe(clip(name)).best
+            log("whisper $name: «$heard»")
+            assertEquals("no debe inventar palabras", "", heard)
+        }
+        // Al salir a mitad del cálculo, el motor queda libre para la frase siguiente.
+        val job = launch { engine.transcribe(clip("menu")) }
+        delay(150); job.cancelAndJoin()
+        assertTrue(engine.transcribe(clip("bus")).best.contains("bus"))
     }
 
     @Test fun realMicrophone() = runBlocking {

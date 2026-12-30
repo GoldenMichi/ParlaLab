@@ -2,6 +2,7 @@ package com.parlalab.app.speech
 
 import android.content.Context
 import android.content.res.AssetManager
+import com.parlalab.app.data.RecognizerEngine
 import com.parlalab.core.phonetics.PhoneticEngine
 import com.parlalab.core.phonetics.PronunciationDictionary
 import com.parlalab.core.semantic.WordMeanings
@@ -44,17 +45,22 @@ class OfflineModels(private val context: Context) {
     }
 
     private val recognizerModel = Once { Model(unpack("vosk").path) }
+    private val whisperModel = Once { NativeWhisper(context.assets, "whisper/model.bin") }
     private val phoneticEngine = Once<PhoneticEngine> { NativePhonetics(unpack("acoustic").path) }
     private val pronunciations = Once { PronunciationDictionary(language("pronunciation.dat").use { it.readBytes() }) }
     private val wordMeanings = Once { language("meaning.dat").bufferedReader().useLines { WordMeanings(it) } }
 
     suspend fun recognizer(): Model = recognizerModel.get()
+    suspend fun whisper(): NativeWhisper = whisperModel.get()
     suspend fun phonetics(): PhoneticEngine = phoneticEngine.get()
     suspend fun dictionary(): PronunciationDictionary = pronunciations.get()
     suspend fun meanings(): WordMeanings = wordMeanings.get()
 
     /** Se llama al abrir la app, para que el primer intento no tenga que esperar. */
-    suspend fun warmUp() { recognizer(); phonetics(); dictionary(); meanings() }
+    suspend fun warmUp(engine: RecognizerEngine) {
+        phonetics(); dictionary(); meanings()
+        if (engine == RecognizerEngine.WHISPER) whisper() else recognizer()
+    }
 
     private fun language(name: String) = GZIPInputStream(context.assets.open("language/$name"))
 

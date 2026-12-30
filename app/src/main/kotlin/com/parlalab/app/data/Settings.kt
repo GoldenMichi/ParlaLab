@@ -7,7 +7,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/** Whisper Small acierta más; Vosk responde antes y gasta menos. */
+enum class RecognizerEngine { WHISPER, VOSK }
+
 data class AppSettings(
+    val recognizer: RecognizerEngine = RecognizerEngine.WHISPER,
     val accent: Accent = Accent.US,
     val speed: Speed = Speed.NORMAL,
     val thresholds: Thresholds = Thresholds(),
@@ -22,7 +26,7 @@ data class AppSettings(
     val qaAutoAdvance: Boolean = false
 )
 
-class SettingsRepository(context: Context) {
+class SettingsRepository(context: Context, private val recommended: RecognizerEngine) {
     private val prefs: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val _settings = MutableStateFlow(load())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
@@ -31,7 +35,7 @@ class SettingsRepository(context: Context) {
         val s = change(_settings.value)
         _settings.value = s
         prefs.edit()
-            .putString("accent", s.accent.locale).putString("speed", s.speed.name)
+            .putString("recognizer", s.recognizer.name).putString("accent", s.accent.locale).putString("speed", s.speed.name)
             .putInt("pronunciation", s.thresholds.pronunciation).putInt("textMatch", s.thresholds.textMatch)
             .putInt("semantic", s.thresholds.semantic).putBoolean("qaPronunciation", s.thresholds.pronunciationRequiredInQa)
             .putInt("silenceMs", s.silenceMs)
@@ -45,6 +49,7 @@ class SettingsRepository(context: Context) {
     private fun load(): AppSettings {
         val d = AppSettings()
         return AppSettings(
+            recognizer = enumOr("recognizer", recommended),
             accent = Accent.fromLocale(prefs.getString("accent", null)),
             speed = enumOr("speed", d.speed),
             thresholds = Thresholds(
