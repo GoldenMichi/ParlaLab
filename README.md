@@ -53,6 +53,12 @@ Si una respuesta correcta no se reconoce, se puede agregar como válida desde el
 
 Los mínimos se cambian en Ajustes. Solo se avanza desde `ACCEPT_OR_RETRY` con una evaluación aceptada; cualquier otro salto lanza una excepción.
 
+### Resultado del intento
+
+Al terminar de hablar aparece una hoja con lo que entendió la app y una nota general de 0 a 100. Al jalarla hacia arriba (o tocar «Ver detalles») muestra la comparación, el significado y la pronunciación palabra por palabra. Mientras está abierta, la práctica espera.
+
+La nota general combina el contenido y la pronunciación; la más baja pesa el doble. Es solo informativa: para aceptar un intento cuentan los mínimos de arriba.
+
 ## Estructura
 
 ```

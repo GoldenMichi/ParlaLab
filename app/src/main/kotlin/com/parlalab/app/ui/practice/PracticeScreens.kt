@@ -86,7 +86,7 @@ fun QaPracticeScreen(model: QaViewModel, drill: DrillViewModel, onExit: () -> Un
 
     PracticeScaffold(config.set.topic, model, controller, view, drill, onExit, repeatLabel = "Repetir pregunta", canHearReference = reveal && view.feedback != null,
         options = ResultOptions(
-            showRecognized = reveal, revealText = reveal, alternativeAdded = added,
+            showRecognized = true, revealText = reveal, alternativeAdded = added,
             onAlternative = if (canAdd) { { model.acceptAlternative(); added = true } } else null
         ),
         main = { QuestionCards(config, view, reveal) }

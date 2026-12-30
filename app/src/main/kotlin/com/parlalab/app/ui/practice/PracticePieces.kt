@@ -172,10 +172,10 @@ private fun checkText(check: SemanticCheck): String = when (check) {
 }
 
 @Composable
-internal fun diffText(comparison: TextComparison): AnnotatedString {
+internal fun diffText(comparison: TextComparison, showMissing: Boolean = true): AnnotatedString {
     val bad = meaning.bad
     return buildAnnotatedString {
-        comparison.words.forEachIndexed { i, word ->
+        comparison.words.filter { showMissing || it.kind != DiffKind.OMITTED }.forEachIndexed { i, word ->
             if (i > 0) append(" ")
             when (word.kind) {
                 DiffKind.MATCH -> append(word.said ?: word.expected.orEmpty())

@@ -3,6 +3,8 @@
 set -u
 mkdir -p device-test
 ./gradlew :app:installDebug :app:installDebugAndroidTest || exit 1
+# Los avisos de otras apps del emulador taparían las capturas
+adb shell settings put global hide_error_dialogs 1
 adb logcat -c
 adb shell am instrument -w com.parlalab.app.test/androidx.test.runner.AndroidJUnitRunner | tee device-test/resultado.txt
 # La app tal como la abre el usuario

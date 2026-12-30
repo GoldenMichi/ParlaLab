@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.parlalab.app.R
 import com.parlalab.app.ui.common.*
 import com.parlalab.app.ui.meaning
+import com.parlalab.core.model.DiffKind
 import com.parlalab.core.model.Feedback
 import com.parlalab.core.model.RejectReason
 import com.parlalab.core.model.WordResult
@@ -142,7 +143,7 @@ private fun SummaryContent(feedback: Feedback, options: ResultOptions, maxLines:
             if (options.showRecognized) {
                 Text("Entendí:", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    feedback.text?.let { diffText(it) } ?: AnnotatedString(feedback.recognized),
+                    feedback.text?.let { diffText(it, showMissing = false) } ?: AnnotatedString(feedback.recognized),
                     style = MaterialTheme.typography.titleMedium, maxLines = maxLines, overflow = TextOverflow.Ellipsis
                 )
             } else feedback.decision.reasons.firstOrNull()?.let { Text(reasonText(it)) }
@@ -177,9 +178,10 @@ private fun ResultDetails(feedback: Feedback, controller: PracticeController<*>,
             ScoreBar(if (feedback.semantic != null) "Significado" else "Coincidencia con la frase", feedback.contentScore)
             ScoreBar("Pronunciación", feedback.pronunciation.overall)
             Hint("La nota general combina ambas; la más baja pesa el doble.")
-            if (options.showRecognized && feedback.recognized.length > 90) {
-                Hint("Texto completo")
-                Text(feedback.text?.let { diffText(it) } ?: AnnotatedString(feedback.recognized))
+            val compared = feedback.text?.takeIf { text -> text.words.any { it.kind != DiffKind.MATCH } }
+            if (options.showRecognized && (compared != null || feedback.recognized.length > 90)) {
+                Hint(if (compared != null) "Comparación con la frase" else "Texto completo")
+                Text(compared?.let { diffText(it) } ?: AnnotatedString(feedback.recognized))
             }
         }
         feedback.semantic?.let { SemanticPanel(it, options.revealText, panel) }
