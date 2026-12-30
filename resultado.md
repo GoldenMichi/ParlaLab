@@ -1,311 +1,169 @@
-# tendencias
-neuphonic/neutts-mini-1 0.04 19390 2026-12-29 minitts
-AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF 0.03 21597927 2026-12-30 qwen4exp
-SC117/Qwen4-35B-A3B-abliterated-UD-GGUF 0.03 13229152 2026-12-28 qwen4exp
-AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-GGUF 0.11 1257602 2026-12-30 deepseek41
-ISTA-DASLab/Hy4.1-flash-GSQ-RCO-GGUF 0.85 431492 2026-12-28 hy_v4_next_dfly
-inclusionAI/Uni-Merge-Qwen3.5-0.8B-DomainMix-16in1 0.77 43831 2026-12-30 qwen35
-OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF 0.05 4254084 2026-12-11 qwen4exp
-kevinzhow/mili-tts 0.0 2128 2026-12-30 chibi-tts
-ampixa/sanoTTS 0.0 592430 2026-12-30 sanotts
-nvidia/parakeet-tdt-0.6b-v3 0.64 341439 2026-08-05 asr
-amx-community/TinyASR-GGUF 0.07 12281 2026-12-26 audiocpp
-plasmova/Superintelligence-1-GGUF 0.07 2892 2026-12-26 superintelligence
-Zyphra/ZONOS3-Mini 0.89 468561 2026-12-18 zonos3
-Ash-Eriga/Qwen4-35B-A3B-Thinkingless 0.0 3327 2026-12-23 qwen4exp
-magnitudedev/Qwen4-35B-A3B-Magnitude 0.4 118032 2026-12-24 dflash
-shurenberg23/Neutrino-2-GGUF 1.67 19533 2026-12-25 inkling2_loop
-uezo/maid-k2-3481-chibi-tts 0.0 987 2026-12-28 chibi-tts
+Qwen [('Qwen3-ForcedAligner-0.6B-hf', '2026-06-26'), ('Qwen3-ASR-0.6B-hf', '2026-06-26'), ('Qwen3-ASR-1.7B-hf', '2026-06-26'), ('SAE-Res-Qwen3.5-2B-Base-W32K-L0_100', '2026-04-27'), ('SAE-Res-Qwen3.5-2B-Base-W32K-L0_50', '2026-04-27'), ('SAE-Res-Qwen3-1.7B-Base-W32K-L0_100', '2026-04-27'), ('SAE-Res-Qwen3-1.7B-Base-W32K-L0_50', '2026-04-27'), ('Qwen3.5-0.8B-Base', '2026-02-28'), ('Qwen3.5-2B-Base', '2026-02-28'), ('Qwen3.5-0.8B', '2026-02-28'), ('Qwen3.5-2B', '2026-02-28'), ('Qwen3-ForcedAligner-0.6B', '2026-01-28'), ('Qwen3-ASR-1.7B', '2026-01-28'), ('Qwen3-ASR-0.6B', '2026-01-28')]
+google [('gemma-4-E2B-it-qat-w4a16-ct', '2026-06-04'), ('gemma-4-E2B-it-qat-mobile-transformers', '2026-06-02'), ('gemma-4-E2B-it-qat-mobile-ct', '2026-06-01'), ('gemma-4-E2B-it-qat-q4_0-unquantized-assistant', '2026-05-29'), ('gemma-4-E2B-it-qat-q4_0-gguf', '2026-05-01'), ('gemma-4-E2B-it-qat-q4_0-unquantized', '2026-04-29'), ('gemma-4-E2B-it-assistant', '2026-04-23'), ('gemma-4-E2B', '2026-03-02'), ('gemma-4-E2B-it', '2026-03-02'), ('gemma-scope-2-1b-it', '2025-12-15'), ('gemma-scope-2-1b-pt', '2025-12-15'), ('t5gemma-2-1b-1b', '2025-10-25'), ('vaultgemma-1b', '2025-09-05')]
+LiquidAI [('LFM3-VL-2B-DSpark-GGUF', '2026-12-17'), ('LFM3-1.7B-DSpark-GGUF', '2026-12-17'), ('LFM3-VL-2B-DFlash2-GGUF', '2026-12-15'), ('LFM3-1.7B-DFlash2-GGUF', '2026-12-15'), ('LFM3-VL-2B-DSpark', '2026-12-05'), ('LFM3-1.7B-DSpark', '2026-12-05'), ('LFM3-VL-2B-DFlash2', '2026-12-04'), ('LFM3-1.7B-DFlash2', '2026-12-04'), ('d1-Omni-2B-GGUF', '2026-10-27'), ('d1-2B-GGUF', '2026-10-27'), ('LFM3-Audio-2B-GGUF', '2026-10-27'), ('LFM3-1.7B-MLX-5bit', '2026-10-27'), ('LFM3-Omni-2B-MLX-4bit', '2026-10-27'), ('LFM3-Audio-2B-MLX-4bit', '2026-10-27')]
+meta-llama [('Llama-3.2-3B-Instruct-SpinQuant_INT4_EO8', '2024-10-23'), ('Llama-3.2-3B-Instruct-QLORA_INT4_EO8', '2024-10-23'), ('Llama-3.2-1B-Instruct-SpinQuant_INT4_EO8', '2024-10-23'), ('Llama-3.2-1B-Instruct-QLORA_INT4_EO8', '2024-10-23'), ('Llama-Guard-3-1B-INT4', '2024-09-20'), ('Llama-Guard-3-1B', '2024-09-20'), ('Llama-3.2-3B', '2024-09-18'), ('Llama-3.2-3B-Instruct', '2024-09-18'), ('Llama-3.2-1B-Instruct', '2024-09-18'), ('Llama-3.2-1B', '2024-09-18')]
+HuggingFaceTB [('SmolLM3-3B-GSM8K-SFT', '2026-04-03'), ('qwen3-1.7b-gsm8k-sft', '2026-03-25'), ('SmolLM3-3B-checkpoints', '2025-07-20'), ('SmolLM3-3B-ONNX', '2025-07-08'), ('SmolLM3-3B', '2025-07-08'), ('SmolLM3-3B-Base', '2025-06-19'), ('SmolLM2-1.7B-intermediate-checkpoints', '2025-02-26'), ('SmolLM2-1.7B-Instruct-16k', '2025-02-21'), ('FineMath-Llama-3B', '2025-01-06'), ('SmolLM2-1.7B-Instruct-Q8-mlx', '2024-11-27'), ('SmolLM2-1.7B-Instruct-GGUF', '2024-10-31'), ('SmolLM2-1.7B-Instruct', '2024-10-31'), ('SmolLM2-1.7B-sft-only', '2024-10-30'), ('SmolLM2-1.7B', '2024-10-30')]
 
 # unsloth/Qwen3.5-0.8B-GGUF
 [('Qwen3.5-0.8B-IQ4_NL.gguf', 507), ('Qwen3.5-0.8B-IQ4_XS.gguf', 493), ('Qwen3.5-0.8B-Q4_0.gguf', 507), ('Qwen3.5-0.8B-Q4_1.gguf', 535), ('Qwen3.5-0.8B-Q4_K_M.gguf', 533), ('Qwen3.5-0.8B-Q4_K_S.gguf', 508), ('Qwen3.5-0.8B-UD-Q4_K_XL.gguf', 559)] apache-2.0 6ab461498e2023f6e3c1baea90a8f0fe38ab64d0
 uso Qwen3.5-0.8B-Q4_0.gguf 444406ddd926550c724ec18d5120a9d40ded44908a063b0e66e9a7e5464c652c
-hilos 2 [(256, 0, 159.9), (0, 48, 36.0)]
-hilos 4 [(256, 0, 314.8), (0, 48, 65.2)]
-RSS MB ['VmRSS:\t 1159304 kB\n', 'RssAnon:\t  656216 kB\n']
+hilos 2 [(256, 0, 153.6), (0, 48, 31.3)]
+hilos 4 [(256, 0, 296.1), (0, 48, 55.8)]
+RSS MB ['VmRSS:\t 1159392 kB\n', 'RssAnon:\t  656244 kB\n']
 ## Job interview for a civil engineer
-IA: Hello! Nice to meet you. How are you doing today?
+IA: Hello! Welcome to the interview! I'm Alex. How are you doing today? What is on your schedule for this interview?
 YO: Hello, good morning. I am here for the interview. 
-IA: Good morning. I hope you are having a great morning. How do you find the interview today? [21 tok]
+IA: Good morning! That sounds like a great start. The interview is definitely going to be about civil engineering, so we can start by discussing what you mean when you say "civil" and "engineering." What does that mean to you? [48 tok]
 YO: I am study civil engineering in the university and I want work in construction. 
-IA: That sounds like a great plan! Civil engineering is really important for construction. How does the university schedule look for you? [25 tok]
+IA: That is wonderful news! It sounds like a very ambitious goal. To be honest, studying civil engineering is fantastic because it's one of the most rewarding careers in the world. You could say that "civil" means related to the general needs of society or cities, while "engineering" is the part where we build and design structures like roads, bridges, and buildings. So, your dream of working on construction projects sounds very exciting!
+
+What does "civil" mean to you? [98 tok]
 YO: Yesterday I go to a building site and I see how they pour the concrete. 
-IA: That sounds amazing! It's really interesting to see the process. How do you feel about working on a building site today? [26 tok]
+IA: That is such an interesting experience! Pouring concrete is one of the most impressive parts of construction work, especially when it goes wrong or gets messy. You can tell that concrete is used to make things solid and strong for structures like buildings, roads, and bridges.
+
+What does "concrete" mean? It's a mix of cement, water, and sometimes sand. When you pour it into formwork, you get a solid block that stays together until you put something on top to keep it from cracking.
+
+How do you feel about working on construction sites today? [116 tok]
 YO: What means deadline? 
-IA: It is just a time limit for the work. Do you have any deadlines for the next project? [21 tok]
+IA: It sounds like a very important part of your job! A "deadline" is simply an important date or time that you have to finish something before it happens. This is usually written in the form of a number, and if you forget to meet it, you won't get paid for that work.
+
+How does a deadline work in your day to day? [73 tok]
 YO: My weak point is that I am very perfectionist. 
-IA: That sounds a bit intense, but it's very important to remember that perfectionism can make you work harder and finish better! What is your biggest challenge right now? [34 tok]
+IA: That sounds like a very strong mindset! It's really important to remember that perfectionism isn't always about making things look perfect; it can sometimes lead to frustration if you don't feel satisfied with the process. Instead of worrying too much about being "perfect," try focusing on doing your best and letting go of the fear of failure.
+
+What do you think is your main weakness? [78 tok]
 ## Viajes y comida
-IA: Hello! Welcome to Viajes y comida. How about you?
+IA: Hello! It's nice to meet you. How can I help you today?
 YO: Hi! I like travel with my family. 
-IA: That sounds lovely! Traveling with family is a great way to enjoy new experiences.
-
-What are your favorite places or trips? [27 tok]
+IA: That sounds lovely! Traveling with your family is such a wonderful experience. Do you plan to visit any new places, or are you just enjoying the scenery together? [34 tok]
 YO: We was in Cusco last year, it is very beautiful. 
-IA: That sounds beautiful! Cusco is known for its rich history and beautiful architecture.
-
-Do you like the view from your windows? [27 tok]
+IA: That sounds wonderful! Cusco is indeed a very beautiful city with so many amazing sights and traditions. Did you see any famous attractions like Machu Picchu or Huaycuazu, or were you just enjoying the quiet atmosphere? [47 tok]
 YO: No entiendo, puedes repetir más fácil? 
-IA: I understand Spanish, but I can't repeat what you said. Please ask me a different question about travel or food! [25 tok]
+IA: I understand. Let's try again in simpler words!
+
+What does **entender** mean in Spanish? It means **to understand**.
+
+For example, "I understand this movie" means "I can follow along with the plot and see what happens."
+
+Can you tell me another word that means the same as *no entiendo*? [71 tok]
 YO: I eated ceviche and it was delicious. 
-IA: That sounds very delicious! Ceviche is a fantastic dish that usually involves raw fish with lime juice. What kind of cuisine do you enjoy? [30 tok]
-## significado
-deadline → la fecha ha llegado muy pronto, por lo que el equipo está trabajando tarde.
-    El término **deadline** significa que hay un plazo límite para completar un trabajo o tarea.
-looking forward to → me estoy esperando escuchar sobre tu viaje.
-    "Looking forward to" significa que estás listo para recibir noticias sobre su viaje.
-pour → pueden derramar el concreto temprano en la mañana.
-    "Pour" significa "poner" o "apilar" en este contexto.
-get along with → Sí, sí.
-    "Get along with" significa que se encuentra bien o bien funciona entre dos personas.
-How long have you been studying engineering? → ¿Cuánto tiempo ha estado estudiando ingeniería?
+IA: That sounds very tasty! Ceviche is a fresh fish dish made of raw fish with lime juice, vinegar, spices, and onions, which makes it taste incredibly fresh. Did you eat any other delicious dishes? [44 tok]
+YO: I don't understand. 
+IA: I understand what you mean. "No entiendo" means you don't understand the language. I can tell you what that word means in English!
+
+The Spanish word **entender** means **to understand**. So, if you say "no entiendo," it means "I do not understand." You are saying you do not know what is being said or understood by me.
+
+Can you please tell me the correct Spanish word for "no entiendo"? [94 tok]
+YO: ok bye, see you tomorrow 
+IA: Goodbye! I hope you have a wonderful trip back to Cusco. Have a safe journey and enjoy the food!
+
+What is your name? [31 tok]
+
+# unsloth/Qwen3.5-0.8B-GGUF
+[('Qwen3.5-0.8B-IQ4_NL.gguf', 507), ('Qwen3.5-0.8B-IQ4_XS.gguf', 493), ('Qwen3.5-0.8B-Q4_0.gguf', 507), ('Qwen3.5-0.8B-Q4_1.gguf', 535), ('Qwen3.5-0.8B-Q4_K_M.gguf', 533), ('Qwen3.5-0.8B-Q4_K_S.gguf', 508), ('Qwen3.5-0.8B-UD-Q4_K_XL.gguf', 559)] apache-2.0 6ab461498e2023f6e3c1baea90a8f0fe38ab64d0
+uso Qwen3.5-0.8B-Q8_0.gguf 0ad885ffd4bb022fc4f0d33a3308fa108ef8613159d3b3a67e23abca056b7a6c
+hilos 2 [(256, 0, 151.0), (0, 48, 38.0)]
+hilos 4 [(256, 0, 302.5), (0, 48, 65.3)]
+RSS MB ['VmRSS:\t 1761216 kB\n', 'RssAnon:\t  960516 kB\n']
+## Job interview for a civil engineer
+IA: Hello! That sounds like a great place to start our conversation. What is the main reason you are looking for a job interview as a civil engineer?
+YO: Hello, good morning. I am here for the interview. 
+IA: Good morning! It is wonderful to meet you. How do you know about the civil engineering job interview? Did you attend it yourself, or was it arranged for someone else? [36 tok]
+YO: I am study civil engineering in the university and I want work in construction. 
+IA: That sounds like a very exciting path! Civil engineering is a great field because it helps us build bridges, roads, and towers that support our daily lives. What about your specific goal to work in construction? Are you interested in roles like site supervision, project management, or structural design? [58 tok]
+YO: Yesterday I go to a building site and I see how they pour the concrete. 
+IA: That sounds impressive! Seeing them pour concrete is a very important part of learning about construction because it helps us understand how materials work together to create structures. What kind of tasks do you have planned for today at the site? [45 tok]
+YO: What means deadline? 
+IA: A deadline is a specific time or date set by an organization when you must complete a task or deliver a result. Think of it as a clock that says, "You must finish before this time." For example, a construction project often has a deadline to build a bridge so that the owner can take it off the market before a certain month.
+
+What does a deadline look like in your daily work routine? [83 tok]
+YO: My weak point is that I am very perfectionist. 
+IA: That sounds like a very strong trait! Perfectionism can be really helpful because it makes sure we don't miss any small details, but it can also make it hard to get started. How do you usually handle situations where things seem a bit too perfect? [53 tok]
+## Viajes y comida
+IA: Hello! Welcome to our friendly chat about Viajes y comida. How are you feeling today? Is there anything specific you would like to learn or discuss?
+YO: Hi! I like travel with my family. 
+IA: That sounds lovely! Traveling with your family is always a wonderful way to experience new places and get to know people. Are you planning any trips soon, or would you like to suggest some fun activities you might enjoy during your next journey? [49 tok]
+YO: We was in Cusco last year, it is very beautiful. 
+IA: Wow, being in Cusco last year was amazing! It is such a beautiful city and the weather there can be quite wonderful. Did you see any famous attractions that you liked most while there? [40 tok]
+YO: No entiendo, puedes repetir más fácil? 
+IA: Of course, I understand! Let's try again with simpler words. Yes, I will repeat what you just said to explain it more easily. What do you like about Cusco last year? [40 tok]
+YO: I eated ceviche and it was delicious. 
+IA: That sounds incredibly delicious! Ceviche is a wonderful dish because the fish is grilled fresh over hot peppers and served with bright green vegetables, which makes it very fresh and tasty. What did you eat at your last dinner? [46 tok]
+YO: I don't understand. 
+IA: Of course, I understand! Let's try again with simpler words. Yes, I will repeat what you just said to explain it more easily. What do you like about Cusco last year? [40 tok]
+YO: ok bye, see you tomorrow 
+IA: Goodbye Alex! See you tomorrow for another wonderful journey. [13 tok]
 
 # unsloth/Qwen3.5-2B-GGUF
 [('Qwen3.5-2B-IQ4_NL.gguf', 1213), ('Qwen3.5-2B-IQ4_XS.gguf', 1173), ('Qwen3.5-2B-Q4_0.gguf', 1215), ('Qwen3.5-2B-Q4_1.gguf', 1294), ('Qwen3.5-2B-Q4_K_M.gguf', 1281), ('Qwen3.5-2B-Q4_K_S.gguf', 1218), ('Qwen3.5-2B-UD-Q4_K_XL.gguf', 1340)] apache-2.0 f6d5376be1edb4d416d56da11e5397a961aca8ae
 uso Qwen3.5-2B-Q4_0.gguf cd70221bebaee0503e0f6717e174250cd7825aa88438b3aabec9ad55731d9bb1
-hilos 2 [(256, 0, 67.4), (0, 48, 17.2)]
-hilos 4 [(256, 0, 132.9), (0, 48, 30.8)]
+hilos 2 [(256, 0, 67.5), (0, 48, 15.2)]
+hilos 4 [(256, 0, 133.7), (0, 48, 27.3)]
 RSS MB ['VmRSS:\t 2526088 kB\n', 'RssAnon:\t 1331804 kB\n']
 ## Job interview for a civil engineer
-IA: Hi there! I'm Alex, and I'd love to hear about your dream job, since civil engineering involves building amazing bridges and roads. What kind of projects are you most excited about?
+IA: Hello! Yes, I am Alex, and I am happy to chat with you about jobs. Have you ever had to answer questions on a computer screen when you wanted to talk to your boss?
 YO: Hello, good morning. I am here for the interview. 
-IA: That's wonderful to hear! I'm glad you're ready for the interview. Do you have any specific projects in mind, or would you like to talk more about your daily work there? [39 tok]
+IA: Good morning! It is great to meet you. You are very nervous about the interview? [19 tok]
 YO: I am study civil engineering in the university and I want work in construction. 
-IA: That sounds very exciting! Studying civil engineering is a great way to build a solid future in the field. Do you feel confident about handling complex projects on your resume? [35 tok]
+IA: That sounds great! Civil engineering is a very important field that helps build safe bridges, roads, and buildings for everyone. Are you excited to start your job soon or do you feel you need more training first? [43 tok]
 YO: Yesterday I go to a building site and I see how they pour the concrete. 
-IA: Wow, witnessing a concrete pour is a fantastic way to see the real work of a civil engineer! Did you get a chance to ask the foreman about the equipment they use? [37 tok]
+IA: That sounds amazing! Seeing how concrete is poured shows you understand the work very well. Did you get to try your hands at using a trowel or a level while you were there? [39 tok]
 YO: What means deadline? 
-IA: A deadline is simply the last day you have to finish a task before it needs to be done! It helps you stay on track and avoid stress. What deadline did you see at that construction site? [41 tok]
+IA: Deadline means "the last day" when something must be finished. For example, if a project is due by the deadline, you have to finish it on that day or earlier. Did you ever worry about missing a deadline at work? [48 tok]
 YO: My weak point is that I am very perfectionist. 
-IA: That is actually a very strong trait for a civil engineer, as precision is key in structures like bridges and roads. How does your perfectionism make you feel when building something that people live on? [40 tok]
+IA: That is a very important thing to know because it shows you care about making everything perfect, which can be good for your job. However, sometimes being too strict with details can make things take longer than they need to be. Did you ever feel that way when you were working on a big project? [61 tok]
 ## Viajes y comida
-IA: Hello! Welcome to my country, and I hope you are having a wonderful time exploring! Have you ever taken a plane or a train to get to a new city?
+IA: Hello! It is great to meet you. I would love to talk about my favorite way to travel and eat. Do you like to go on trips or do you prefer staying at home?
 YO: Hi! I like travel with my family. 
-IA: That sounds really wonderful! Traveling with family is a special way to enjoy new places together. Do you have any favorite family trips you've taken? [31 tok]
+IA: That sounds very nice! Traveling with your family can be a wonderful way to create lasting memories. What is the first country you would like to visit next? [33 tok]
 YO: We was in Cusco last year, it is very beautiful. 
-IA: Cusco is a stunning city with many ancient Inca ruins! Did you take a plane or a train to get there, or did you fly from another country? [34 tok]
+IA: Cusco is a beautiful city with lots of history! Did you go on a tour or did you walk around by yourself? [26 tok]
 YO: No entiendo, puedes repetir más fácil? 
-IA: No entiendo, puedes repetir más fácil? [10 tok]
-YO: I eated ceviche and it was delicious. 
-IA: That sounds like a delicious meal! Ceviche is a very popular dish in Peru made with fresh fish. Did you try it with your family, or was it just for you? [38 tok]
-## significado
-deadline → Plazo límite
-    «Deadline» significa que hay una fecha límite para completar la tarea.
-looking forward to → Me alego con escuchar sobre tu viaje.
-    Esperar con gran ilusión escuchar sobre tu viaje.
-pour → Lavan
-    «Pour» significa «lavar» o «lavar» en ese contexto.
-get along with → ¿Te relacionas bien con tus compañeros de trabajo?
-    «Get along with» significa tener una buena relación o convivir bien con alguien.
-How long have you been studying engineering? → ¿Hasta cuándo has estudiado ingeniería?
+IA: I understand! Let me try again with simpler words. You said: "We was in Cusco last year, it is very beautiful."
 
-# unsloth/Llama-3.2-1B-Instruct-GGUF
-[('Llama-3.2-1B-Instruct-IQ4_NL.gguf', 773), ('Llama-3.2-1B-Instruct-IQ4_XS.gguf', 743), ('Llama-3.2-1B-Instruct-Q4_0.gguf', 773), ('Llama-3.2-1B-Instruct-Q4_1.gguf', 832), ('Llama-3.2-1B-Instruct-Q4_K_M.gguf', 808), ('Llama-3.2-1B-Instruct-Q4_K_S.gguf', 776), ('Llama-3.2-1B-Instruct-UD-Q4_K_XL.gguf', 834)] llama3.2 b69aef112e9f895e6f98d7ae0949f72ff09aa401
-uso Llama-3.2-1B-Instruct-Q4_0.gguf 66bfbb2d48bdb77cd56bd03ef820deff3c4a74b1a09de3b917ae13e72c1a70c2
-hilos 2 [(256, 0, 103.1), (0, 48, 28.9)]
-hilos 4 [(256, 0, 203.8), (0, 48, 49.5)]
-RSS MB ['VmRSS:\t 1694780 kB\n', 'RssAnon:\t  937952 kB\n']
+Did you go to Cusco on your own or did you take a tour with others? [48 tok]
+YO: I eated ceviche and it was delicious. 
+IA: That sounds wonderful! Ceviche is a famous food from Peru that is made with fresh fish. Did you eat ceviche at a restaurant or did you cook it yourself? [36 tok]
+YO: I don't understand. 
+IA: I understand you are not sure about the last message. Let me explain what ceviche is in very simple English.
+
+Ceviche is a delicious food from Peru. It is a special dish where fresh fish is cooked with citrus juice like lime or lemon. This makes the fish taste very fresh and tasty without needing to cook it first. Did you know that this is one of the most popular dishes in Peru? [84 tok]
+YO: ok bye, see you tomorrow 
+IA: Goodbye! I hope you had a wonderful time eating ceviche in Peru. See you tomorrow! [21 tok]
+
+# unsloth/Qwen3.5-2B-GGUF
+[('Qwen3.5-2B-IQ4_NL.gguf', 1213), ('Qwen3.5-2B-IQ4_XS.gguf', 1173), ('Qwen3.5-2B-Q4_0.gguf', 1215), ('Qwen3.5-2B-Q4_1.gguf', 1294), ('Qwen3.5-2B-Q4_K_M.gguf', 1281), ('Qwen3.5-2B-Q4_K_S.gguf', 1218), ('Qwen3.5-2B-UD-Q4_K_XL.gguf', 1340)] apache-2.0 f6d5376be1edb4d416d56da11e5397a961aca8ae
+uso Qwen3.5-2B-Q4_K_M.gguf aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223
+hilos 2 [(256, 0, 44.3), (0, 48, 12.8)]
+hilos 4 [(256, 0, 87.7), (0, 48, 23.4)]
+RSS MB ['VmRSS:\t 2677972 kB\n', 'RssAnon:\t 1419276 kB\n']
 ## Job interview for a civil engineer
-IA: Hello!  I'm Alex, nice to meet you.  Now, I'm glad you're interested in learning about how to get a job as a civil engineer.  What specific area of civil engineering are you looking to work in, like bridges, roads, or something else?
+IA: Hello! It is great to meet you. I am here to help you prepare for a job interview as a civil engineer. What kind of questions do you think will be asked during your interview?
 YO: Hello, good morning. I am here for the interview. 
-IA: Good morning!  Welcome to the interview.  You're here to talk about your experience and qualifications for the civil engineer position.  Can you tell me about any relevant projects or courses you've taken in civil engineering? [45 tok]
+IA: Good morning! It is great that you are ready to go. As a civil engineer, you might need to talk about how you handle big projects or solve problems in construction. What would you say if someone asked you what your biggest responsibility was? [50 tok]
 YO: I am study civil engineering in the university and I want work in construction. 
-IA: That's good to hear.  Construction is a big field, and having a degree in civil engineering can be very useful.  What do you think are some of the most important qualities or skills that employers look for when hiring civil engineers? [49 tok]
+IA: That is great! Studying civil engineering at university will give you the knowledge to build safe structures and solve real-world problems. What specific skills do you think are most important for a successful career in construction? [42 tok]
 YO: Yesterday I go to a building site and I see how they pour the concrete. 
-IA: That's quite an interesting experience.  Pouring concrete is a crucial part of construction work, and it's good that you got to see it firsthand.  Have you ever had to work on a project where you had to troubleshoot or fix a problem with a building or a structure? [59 tok]
+IA: That sounds very interesting! Watching people pour concrete can help you understand how strong structures are made. Did you take any photos of the process or did you just watch them work? [36 tok]
 YO: What means deadline? 
-IA: In construction, a deadline is a specific date or time by which something needs to be done.  For example, if you're building a new road, the construction team needs to meet a deadline to finish the road by a certain date, or the road will be closed.  It's a very important term in the construction industry. [68 tok]
+IA: Deadline means the final time a project must be finished before it is too late to start a new one. Think of it like a clock on a watch that stops if you don't turn it in on time. For example, if you are asked to finish your homework by 5 PM, that deadline is set for you to submit your work before the hour ends. [74 tok]
 YO: My weak point is that I am very perfectionist. 
-IA: Being a perfectionist can be a good thing, but it can also be a challenge to balance perfectionism with the demands of a construction project.  How do you think you'll manage to balance your perfectionism with working on a busy construction site? [51 tok]
+IA: That is a common trait for people who want to do their best work, but it can sometimes make it hard to start or finish projects on time. How do you think you can handle this when you are working with tight deadlines? [47 tok]
 ## Viajes y comida
-IA: Hello!  You're learning English, right? What kind of travel do you usually like to do? Do you have any favorite places or foods?
+IA: Hello! How are you feeling today? I'd love to hear about your recent trip to a new place or what delicious food you enjoyed. What was the best meal you had recently?
 YO: Hi! I like travel with my family. 
-IA: That's nice. What's your favorite thing to do with your family on vacation? [18 tok]
+IA: That sounds like a wonderful way to spend time together. Traveling with family is always so special because everyone gets to enjoy new places and try different foods. Do you usually plan your trips together or do you decide where to go on the spot? [50 tok]
 YO: We was in Cusco last year, it is very beautiful. 
-IA: Cusco is a great place. What made you and your family enjoy the trip to Cusco so much? Was there anything that stood out to you? [34 tok]
+IA: That sounds amazing! Cusco is a magical place full of history and stunning views. Have you visited any temples or museums there that you really enjoyed? [31 tok]
 YO: No entiendo, puedes repetir más fácil? 
-IA: You're right, I made a mistake. What's "no entiendo" mean in English? [21 tok]
+IA: I am repeating my last message again in simpler English. Did you like the trip to Cusco? [21 tok]
 YO: I eated ceviche and it was delicious. 
-IA: Ceviche is a great food. What do you like most about eating ceviche, is it the flavor or something else? [27 tok]
-## significado
-deadline → Tienes una fecha límite, por lo que el equipo está trabajando a toda velocidad.
-    La palabra "deadline" significa fecha límite.
-looking forward to → Estoy emocionado de escuchar sobre tu viaje.
-    En español, "mirar hacia adelante" significa estar emocionado o ansioso por algo que se va a ocurrir o que se va a ver.
-pour → Pasan el cemento a la hora de la mañana.
-    La palabra "pour" significa "de empezar" o "de comenzar".
-get along with → Sí, me gusta trabajar con ellos.
-    "Get along" significa tener buena relación con los demás.
-How long have you been studying engineering? → ¿Cuánto tiempo estudiaste ingeniería?
+IA: That sounds really good! Ceviche is a popular dish from Peru that uses fresh seafood in a sour tomato sauce. It is very tasty and full of flavor. Did you try anything else while you were there? [44 tok]
+YO: I don't understand. 
+IA: I am saying my last message again in simpler English. Did you like the trip to Cusco? [21 tok]
+YO: ok bye, see you tomorrow 
+IA: Goodbye! I hope you had a wonderful time eating ceviche and exploring Cusco. See you tomorrow! [23 tok]
 
-# unsloth/gemma-3-1b-it-qat-GGUF
-ERROR <HTTPError 401: 'Unauthorized'>
-
-# openbmb/MiniCPM5-1B-GGUF
-[('MiniCPM5-1B-Q4_K_M.gguf', 688)] apache-2.0 5385560dd3e232bcc3577fd9442c332cad2facbd
-uso MiniCPM5-1B-Q4_K_M.gguf 81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa
-hilos 2 [(256, 0, 94.4), (0, 48, 35.4)]
-hilos 4 [(256, 0, 187.9), (0, 48, 62.0)]
-RSS MB ['VmRSS:\t 1230008 kB\n', 'RssAnon:\t  709352 kB\n']
-## Job interview for a civil engineer
-IA: Hello! What are you interested in learning about?
-YO: Hello, good morning. I am here for the interview. 
-IA: Hello! That's great to meet you. What do you think you'd like to learn about for the civil engineer interview? [26 tok]
-YO: I am study civil engineering in the university and I want work in construction. 
-IA: That's very interesting. Do you have any specific job openings you're interested in? I can help you search for those. [26 tok]
-YO: Yesterday I go to a building site and I see how they pour the concrete. 
-IA: That sounds like a great opportunity to see the work in action. Can you tell me what kind of concrete they're pouring today? [27 tok]
-YO: What means deadline? 
-IA: What does a deadline mean in the context of a job interview? [14 tok]
-YO: My weak point is that I am very perfectionist. 
-IA: That's a common trait. I hope you can improve that. [14 tok]
-## Viajes y comida
-IA: Hello! What are you planning to travel to?
-YO: Hi! I like travel with my family. 
-IA: Hello! Nice to meet you! How can I help you with your travel plans? [18 tok]
-YO: We was in Cusco last year, it is very beautiful. 
-IA: Hello! How can I help you with your travel plans? [13 tok]
-YO: No entiendo, puedes repetir más fácil? 
-IA: Hello! No, no puedo repetir más. ¿Podrías decir algo más sobre tu viaje? [23 tok]
-YO: I eated ceviche and it was delicious. 
-IA: Hello! I don't understand. Can you repeat something more? [14 tok]
-## significado
-deadline → The deadline
-    En esa oración, «deadline» significa que el equipo tiene un plazo muy limitado.
-looking forward to → I am looking forward to hearing about your trip.
-    En esa oración, **mejía** (mejorar) el sentido que significaba **"fui a ver"** (fui a ver).
-pour → They make the concrete early in the morning.
-    En esa oración, «pour» significa "concrete" (concrete).
-get along with → "¿Cómo se adapta?"
-
-**Traducción al sentido:** "¿Cómo se adapta?"
-    En esa oración, significa "get along with" = "comprende y se siente bien con".
-How long have you been studying engineering? → Me ha estado estudiando el ingenio durante mucho tiempo.
-
-# LiquidAI/LFM2.5-1.2B-Instruct-GGUF
-[('LFM2.5-1.2B-Instruct-Q4_0.gguf', 696), ('LFM2.5-1.2B-Instruct-Q4_K_M.gguf', 731), ('LFM2.5-1.2B-Instruct-QAD-Q4_0.gguf', 696)] other 8ed288026e23958ad9dfa92d53ed773a8eee7125
-uso LFM2.5-1.2B-Instruct-Q4_0.gguf 2ea801949d760cdf1a2cc04a54262c22c3c0c54f0769d57760c9adeb0e59233f
-hilos 2 [(256, 0, 113.9), (0, 48, 32.9)]
-hilos 4 [(256, 0, 226.2), (0, 48, 60.0)]
-RSS MB ['VmRSS:\t 1442248 kB\n', 'RssAnon:\t  755964 kB\n']
-## Job interview for a civil engineer
-IA: Hi there! I’m here to help you prepare for your job interview. What do you think about the most important qualities a civil engineer should have?  
-Do you have any questions before the interview?
-YO: Hello, good morning. I am here for the interview. 
-IA: Good morning! That’s nice to meet you. How are you feeling about the interview?  
-Do you have any questions about what to expect? [30 tok]
-YO: I am study civil engineering in the university and I want work in construction. 
-IA: That’s great! Studying civil engineering is a solid step toward a career in construction. What specific areas of construction interest you the most?  
-Would you like some tips on preparing your resume or interview answers? [43 tok]
-YO: Yesterday I go to a building site and I see how they pour the concrete. 
-IA: That sounds really interesting! Seeing concrete being poured gives you a good idea of what’s involved in construction. Do you like working with concrete or other materials?  
-What do you think about the tools and equipment used in the site? [48 tok]
-YO: What means deadline? 
-IA: In a job interview, a deadline means a specific time by which a task or project has to be completed. It shows that you’re organized and can meet important deadlines.  
-Would you like to know more about managing deadlines effectively? [49 tok]
-YO: My weak point is that I am very perfectionist. 
-IA: That’s common! Being perfectionist can be a strength, but it’s good to balance it with meeting deadlines. Do you think there are ways to improve your efficiency without sacrificing quality?  
-What do you think about practicing small projects first? [51 tok]
-## Viajes y comida
-IA: Hi! How are you finding the topic of travel and food? Do you have any favorite places to eat?  
-What’s your favorite type of food while traveling?  
-Want to know more about local dishes?
-YO: Hi! I like travel with my family. 
-IA: That's great! Traveling with family is always special. What kind of food are you looking forward to trying?  
-Have you thought about any destinations yet?  
-Do you enjoy eating at restaurants or trying street food? [45 tok]
-YO: We was in Cusco last year, it is very beautiful. 
-IA: Cusco was amazing! The food there was amazing too. What were you eating?  
-It sounds like you loved it! What made the meals so special?  
-Have you thought about visiting another place soon? [44 tok]
-YO: No entiendo, puedes repetir más fácil? 
-IA: Yes, you can repeat more easily. What did you enjoy most about the food in Cusco?  
-It must be the local dishes that made it memorable.  
-Would you like to know more about food in another city?  
-You're asking great questions! [54 tok]
-YO: I eated ceviche and it was delicious. 
-IA: That sounds fantastic! Ceviche is a popular dish. What made it so tasty for you?  
-I hope you had a great experience there.  
-Do you have any other dishes you want to try on your next trip? [47 tok]
-## significado
-deadline → plazo
-
-
-    En esa oración, "deadline" significa una fecha límite o plazo para cumplir con una tarea.
-looking forward to → Estoy esperando con ansias escuchar sobre tu viaje.
-    En esa oración, "looking forward to" significa que esperas con entusiasmo escuchar lo que la otra persona diga sobre tu viaje.
-pour → Los mezclan el concreto temprano en la mañana.
-    En esa oración, "pour" significa "para" o "para poner".
-get along with → ¿Te sientes bien trabajando con tus compañeros de trabajo?
-    La frase pregunta si te sientes bien trabajando con tus compañeros de trabajo.
-How long have you been studying engineering? → ¿Cuánto tiempo has estudiado ingeniería?
-
-# ibm-granite/granite-4.0-1b-GGUF
-[('granite-4.0-1b-Q4_0.gguf', 975), ('granite-4.0-1b-Q4_1.gguf', 1064), ('granite-4.0-1b-Q4_K_M.gguf', 1024), ('granite-4.0-1b-Q4_K_S.gguf', 981)] apache-2.0 638f3dd95f5183fadecdc7b57064b5f7eb6f8b87
-uso granite-4.0-1b-Q4_0.gguf 227e78e2fb9a3e5699190be0ce0885fd2ea72a242ed1bf718c2148c45dd090b5
-hilos 2 [(256, 0, 75.7), (0, 48, 22.0)]
-hilos 4 [(256, 0, 151.1), (0, 48, 39.9)]
-RSS MB ['VmRSS:\t 2282316 kB\n', 'RssAnon:\t 1319888 kB\n']
-## Job interview for a civil engineer
-IA: Hey there! Nice to meet you! What kind of civil engineering projects are you most interested in right now?
-YO: Hello, good morning. I am here for the interview. 
-IA: Good morning! What kind of civil engineering projects are you most interested in right now? [18 tok]
-YO: I am study civil engineering in the university and I want work in construction. 
-IA: What specific skills in civil engineering are you most excited about? [13 tok]
-YO: Yesterday I go to a building site and I see how they pour the concrete. 
-IA: What made you most interested in civil engineering during that concrete pouring site visit? [16 tok]
-YO: What means deadline? 
-IA: What do you think a project deadline means in a job interview? [14 tok]
-YO: My weak point is that I am very perfectionist. 
-IA: How do you think being a perfectionist might affect your performance in a civil engineering job? [19 tok]
-## Viajes y comida
-IA: Hey there! Nice to meet you! What's your favorite type of food you'd try while traveling?
-YO: Hi! I like travel with my family. 
-IA: What kind of travel do you usually do with your family? [13 tok]
-YO: We was in Cusco last year, it is very beautiful. 
-IA: What did you enjoy the most about Cusco's food? [14 tok]
-YO: No entiendo, puedes repetir más fácil? 
-IA: Sure! What did you enjoy the most about Cusco's food? [16 tok]
-YO: I eated ceviche and it was delicious. 
-IA: What did you think about the ceviche in Cusco? [15 tok]
-## significado
-deadline → plazo
-    En esta oración, "deadline" se refiere a un límite de tiempo específico y crítico que implica que el equipo debe completar sus tareas antes de un momento determinado.
-looking forward to → Estoy deseando escuchar sobre tu viaje.
-    En esta oración, "looking forward to" significa que la persona está deseando o esperando con interés escuchar sobre el viaje que la otra persona está teniendo.
-pour → el hierro
-    En esta oración, "pour" significa "ir hacia adelante" o "ir hacia el frente", ya que se refiere al proceso de colocar concreto en una ubicación específica.
-get along with → ¿Se acuerdan con sus compañeros de trabajo?
-    En esta oración, "get along with" significa "estar en buen trato con".
-How long have you been studying engineering? → ¿Durante cuánto tiempo estás estudiando ingeniería?
-
-# wikdict
-https://download.wikdict.com/dictionaries/sqlite/2/en-es.sqlite3 16945152
-sqlite_stat1 CREATE TABLE sqlite_stat1(tbl,idx,stat) (2,)
-translation CREATE TABLE translation(
-  lexentry,
-  sense_num,
-  sense,
-  written_rep TEXT,
-  trans_list,
-  score,
-  is_good,
-  importance
-) (116024,)
-translation_grouped CREATE VIEW translation_grouped AS
-        SELECT lexentry, written_rep, min(sense_num) AS min_sense_num,
-            group_concat(sense, ' | ') AS sense_list,
-            trans_list, max(score) AS score, max(importance) AS importance
-        FROM (
-            -- force order in group_concat
-            SELECT *
-            FROM translation
-            ORDER BY lexentry, written_rep, trans_list, sense_num, score DESC
-        )
-        GROUP BY lexentry, written_rep, trans_list 
-simple_translation CREATE TABLE simple_translation(
-  written_rep TEXT,
-  trans_list,
-  max_score,
-  rel_importance
-) (84237,)
+# traductor
+4b002a4c7edd54a7ced58877258b87f7efd3f892 [('.gitattributes', 1519, None), ('README.md', 571, None), ('config.json', 1468, None), ('generation_config.json', 293, None), ('onnx/decoder_model_merged_quantized.onnx', 60212804, '58ee5ddd6e22d1693d8722b90c1486afb93700a4376cf28fd74175052ad530ae'), ('onnx/decoder_model_quantized.onnx', 59842102, '2b45074cc819f1d901e40510d7bc0781d99327d16c7eca04518c4ee0c3d6ba10'), ('onnx/decoder_with_past_model_quantized.onnx', 56570638, '163a130a2cc61d1326030abe338af30f3c9b864a2c5405de11648e7ccb1c1dac'), ('onnx/encoder_model_quantized.onnx', 52899742, '03434edd1147e6c49e22066e9dc5888235e99cc35a6711d1c4ea5b06455d5da9'), ('quantize_config.json', 3124, None), ('source.spm', 801636, None), ('special_tokens_map.json', 74, None), ('target.spm', 825924, None), ('tokenizer.json', 6262682, None), ('tokenizer_config.json', 282, None), ('vocab.json', 1720044, None)]
+{'language': ['en', 'es'], 'tags': ['translation'], 'license': 'apache-2.0'}
