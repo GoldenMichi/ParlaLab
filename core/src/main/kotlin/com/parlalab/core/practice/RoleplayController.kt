@@ -33,6 +33,7 @@ class RoleplayController(
     val history: List<RoleplayState> get() = machine.history
 
     override val mode = PracticeMode.ROLEPLAY
+    override val keepsFeedback get() = true
     override val title = config.dialogue.title
     override val total = config.dialogue.lines.size
 

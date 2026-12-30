@@ -18,7 +18,7 @@ class ProgressRepository(private val dao: PracticeDao) : ProgressManager {
             AttemptEntity(
                 sessionId = sessionId, itemIndex = itemIndex, prompt = prompt, reference = feedback.reference,
                 recognized = feedback.recognized, accepted = feedback.decision.accepted, attempt = feedback.attempt,
-                contentScore = feedback.semantic?.score ?: feedback.text?.score ?: 0,
+                contentScore = feedback.contentScore,
                 pronunciation = p.overall, accuracy = p.accuracy, fluency = p.fluency, completeness = p.completeness,
                 prosody = p.prosody, createdAt = System.currentTimeMillis()
             )

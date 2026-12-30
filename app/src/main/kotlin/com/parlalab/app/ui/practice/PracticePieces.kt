@@ -56,7 +56,9 @@ fun ControlBar(view: PracticeView, controller: PracticeController<*>, speed: Spe
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            StatusLine(view)
+            // Con un resultado recién salido, el veredicto y la nota están en la hoja de arriba.
+            val settled = view.phase == Phase.ACCEPTED || view.phase == Phase.REJECTED
+            if (!settled || view.paused || view.problem != null) StatusLine(view)
             when {
                 view.paused -> Button(onClick = controller::resume, Modifier.fillMaxWidth()) { Text("Continuar") }
                 view.problem != null -> ProblemActions(view, controller)
@@ -154,7 +156,7 @@ fun PermissionButton(onGranted: () -> Unit) {
 private fun openAppSettings(context: Context) =
     context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
 
-private fun reasonText(reason: RejectReason): String = when (reason) {
+internal fun reasonText(reason: RejectReason): String = when (reason) {
     RejectReason.TEXT_DIFFERENT -> "Lo que dijiste no coincide con la frase."
     RejectReason.MEANING_DIFFERENT -> "Tu respuesta cambia el significado."
     RejectReason.MEANING_TOO_FAR -> "A tu respuesta le falta información."
@@ -169,40 +171,8 @@ private fun checkText(check: SemanticCheck): String = when (check) {
     SemanticCheck.ANSWERS_QUESTION -> "relación con la pregunta"
 }
 
-/**
- * Resultado del intento. Contenido y pronunciación van en bloques separados.
- * [revealText] es false cuando la respuesta debe seguir oculta hasta el final.
- */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FeedbackPanel(feedback: Feedback, controller: PracticeController<*>, showRecognized: Boolean, revealText: Boolean, onAlternative: (() -> Unit)? = null, onWord: (WordResult) -> Unit) {
-    val accepted = feedback.decision.accepted
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Panel {
-            Text(
-                if (accepted) "Respuesta aceptada" else "Intento ${feedback.attempt}: hay que repetir",
-                color = if (accepted) meaning.good else meaning.bad, style = MaterialTheme.typography.titleMedium
-            )
-            feedback.decision.reasons.filter { it != RejectReason.PRONUNCIATION_LOW || feedback.decision.reasons.size == 1 }.forEach { Text(reasonText(it)) }
-            if (RejectReason.PRONUNCIATION_LOW in feedback.decision.reasons && feedback.decision.reasons.size > 1) Text("La pronunciación tampoco alcanza el mínimo.")
-            if (showRecognized && revealText) {
-                Hint("La app entendió")
-                val diff = feedback.text
-                if (diff == null) Text(feedback.recognized) else Text(diffText(diff))
-            }
-        }
-        feedback.semantic?.let { SemanticPanel(it, revealText) }
-        if (onAlternative != null) Panel {
-            Text("¿Tu respuesta también es correcta?")
-            Hint("La app compara significados con reglas y a veces no reconoce una forma válida. Agrégala y vuelve a decirla.")
-            OutlinedButton(onClick = onAlternative) { Text("Aceptar «${feedback.recognized}»") }
-        }
-        PronunciationPanel(feedback, controller, canCompare = revealText, onWord = onWord)
-    }
-}
-
-@Composable
-private fun diffText(comparison: TextComparison): AnnotatedString {
+internal fun diffText(comparison: TextComparison): AnnotatedString {
     val bad = meaning.bad
     return buildAnnotatedString {
         comparison.words.forEachIndexed { i, word ->
@@ -218,7 +188,7 @@ private fun diffText(comparison: TextComparison): AnnotatedString {
 }
 
 @Composable
-private fun SemanticPanel(result: SemanticResult, revealText: Boolean) = Panel {
+internal fun SemanticPanel(result: SemanticResult, revealText: Boolean, color: Color) = Panel(color = color) {
     ScoreHeader("Significado", result.score)
     if (result.failedChecks.isNotEmpty()) Text("No coincide: ${result.failedChecks.joinToString(", ") { checkText(it) }}.", color = meaning.bad)
     if (revealText) {
@@ -249,7 +219,7 @@ private fun ScoreHeader(title: String, score: Int) = Row(Modifier.fillMaxWidth()
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PronunciationPanel(feedback: Feedback, controller: PracticeController<*>, canCompare: Boolean, onWord: (WordResult) -> Unit) = Panel {
+internal fun PronunciationPanel(feedback: Feedback, controller: PracticeController<*>, canCompare: Boolean, color: Color, onWord: (WordResult) -> Unit) = Panel(color = color) {
     val p = feedback.pronunciation
     ScoreHeader("Pronunciación", p.overall)
     ScoreBar("Precisión", p.accuracy)

@@ -160,7 +160,15 @@ class DeviceTest {
         shot("03-personaje")
         screen.onNodeWithText("Empezar práctica").assertIsEnabled().performClick()
         waitFor("Todavía no")
+        screen.onNodeWithText("Fluidez").assertIsNotDisplayed()
         shot("04-rechazada")
+        screen.onNodeWithText("Ver detalles").performTouchInput { swipeUp(startY = centerY, endY = centerY - 1200f, durationMillis = 400) }
+        waitFor("Ocultar detalles")
+        screen.onNodeWithText("Fluidez").assertIsDisplayed()
+        shot("04-detalles")
+        screen.onNodeWithText("Ocultar detalles").performTouchInput { swipeDown(startY = centerY, endY = centerY + 1200f, durationMillis = 400) }
+        waitFor("Ver detalles")
+        screen.onNodeWithText("Fluidez").assertIsNotDisplayed()
         screen.onNodeWithText("Intentar de nuevo").performClick()
         waitFor("¡Práctica completada!")
         shot("05-resumen")
@@ -176,11 +184,14 @@ class DeviceTest {
         waitFor("Al escuchar la pregunta")
         shot("06-opciones")
         screen.onNodeWithText("Empezar práctica").assertIsEnabled().performClick()
-        repeat(2) { waitFor("¡Aceptada!"); shot("07-aceptada-$it"); screen.onNodeWithText("Siguiente").performClick() }
+        repeat(2) { waitFor("Siguiente"); shot("07-aceptada-$it"); screen.onNodeWithText("Siguiente").performClick() }
         waitFor("Todavía no")
         shot("08-otro-dato")
+        screen.onNodeWithText("Ver detalles").performClick()
+        waitFor("Ocultar detalles")
+        shot("08-detalles")
         screen.onNodeWithText("Intentar de nuevo").performClick()
-        waitFor("¡Aceptada!")
+        waitFor("Ver resumen")
         screen.onNodeWithText("Ver resumen").performClick()
         waitFor("¡Práctica completada!")
         shot("09-resumen")

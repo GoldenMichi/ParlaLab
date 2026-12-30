@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
@@ -31,8 +32,7 @@ fun RoleplayPracticeScreen(model: RoleplayViewModel, drill: DrillViewModel, onEx
     val config = controller.config
 
     PracticeScaffold(config.dialogue.title, model, controller, view, drill, onExit, repeatLabel = "Repetir", canHearReference = config.dialogue.lines[view.index].character == config.character,
-        main = { DialogueList(config, view) },
-        feedback = { onWord -> view.feedback?.let { FeedbackPanel(it, controller, showRecognized = config.showTranscript, revealText = true, onWord = onWord) } }
+        options = ResultOptions(showRecognized = config.showTranscript), main = { DialogueList(config, view) }
     )
 }
 
@@ -40,7 +40,9 @@ fun RoleplayPracticeScreen(model: RoleplayViewModel, drill: DrillViewModel, onEx
 private fun DialogueList(config: RoleplayConfig, view: PracticeView) {
     val list = rememberLazyListState()
     val characters = config.dialogue.characters
-    LaunchedEffect(view.index) { list.animateScrollToItem((view.index - 1).coerceAtLeast(0)) }
+    // Con el resultado abierto queda menos sitio: se prioriza la frase propia sobre la anterior.
+    val showingResult = view.phase == Phase.ACCEPTED || view.phase == Phase.REJECTED
+    LaunchedEffect(view.index, showingResult) { list.animateScrollToItem((if (showingResult) view.index else view.index - 1).coerceAtLeast(0)) }
     LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(config.dialogue.lines) { i, line ->
             val current = i == view.index
@@ -79,16 +81,15 @@ fun QaPracticeScreen(model: QaViewModel, drill: DrillViewModel, onExit: () -> Un
     val view by controller.view.collectAsStateWithLifecycle()
     val config = controller.config
     val reveal = config.answerDisplay != AnswerDisplay.HIDDEN_UNTIL_END
+    var added by remember(view.feedback) { mutableStateOf(false) }
+    val canAdd = view.phase == Phase.REJECTED && !added && view.feedback?.decision?.reasons?.contains(RejectReason.PRONUNCIATION_LOW) == false
 
     PracticeScaffold(config.set.topic, model, controller, view, drill, onExit, repeatLabel = "Repetir pregunta", canHearReference = reveal && view.feedback != null,
-        main = { QuestionCards(config, view, reveal) },
-        feedback = { onWord -> view.feedback?.let { result ->
-            var added by remember(result) { mutableStateOf(false) }
-            val canAdd = view.phase == Phase.REJECTED && !added && RejectReason.PRONUNCIATION_LOW !in result.decision.reasons
-            FeedbackPanel(result, controller, showRecognized = true, revealText = reveal, onWord = onWord,
-                onAlternative = if (canAdd) { { model.acceptAlternative(); added = true } } else null)
-            if (added) Hint("Agregada. Toca «Intentar de nuevo» y dila otra vez.", Modifier.padding(top = 8.dp))
-        } }
+        options = ResultOptions(
+            showRecognized = reveal, revealText = reveal, alternativeAdded = added,
+            onAlternative = if (canAdd) { { model.acceptAlternative(); added = true } } else null
+        ),
+        main = { QuestionCards(config, view, reveal) }
     )
 }
 
@@ -96,7 +97,7 @@ fun QaPracticeScreen(model: QaViewModel, drill: DrillViewModel, onExit: () -> Un
 private fun QuestionCards(config: QaConfig, view: PracticeView, reveal: Boolean) {
     val item = config.set.items[view.index]
     val asking = view.spoken.takeIf { view.spokenPart == SpokenPart.PROMPT }
-    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Panel(color = meaning.question.copy(alpha = .12f)) {
             Text("Pregunta ${view.index + 1} de ${view.total}", color = meaning.question, style = MaterialTheme.typography.labelLarge)
             when (config.questionDisplay) {
@@ -122,11 +123,12 @@ private fun androidx.compose.ui.text.AnnotatedString.ifBlankSpace() = if (text.i
 @Composable
 private fun PracticeScaffold(
     title: String, model: PracticeViewModel<*>, controller: PracticeController<*>, view: PracticeView, drill: DrillViewModel, onExit: () -> Unit,
-    repeatLabel: String, canHearReference: Boolean, main: @Composable () -> Unit, feedback: @Composable (onWord: (WordResult) -> Unit) -> Unit
+    repeatLabel: String, canHearReference: Boolean, options: ResultOptions, main: @Composable () -> Unit
 ) {
     val speed by model.speed.collectAsStateWithLifecycle()
     val drillState by drill.state.collectAsStateWithLifecycle()
     var wordOpen by remember { mutableStateOf(false) }
+    var pausedByWord by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     val finished = view.phase == Phase.FINISHED
     val screen = LocalView.current
@@ -141,7 +143,8 @@ private fun PracticeScaffold(
 
     val openWord: (WordResult) -> Unit = { word ->
         // Con un resultado en pantalla basta con no avanzar; si el diálogo sigue, se pausa.
-        if (view.phase == Phase.ACCEPTED || view.phase == Phase.REJECTED) controller.hold() else controller.pause()
+        if (view.phase == Phase.ACCEPTED || view.phase == Phase.REJECTED) controller.hold()
+        else if (!view.paused) { controller.pause(); pausedByWord = true }
         drill.open(word.word, word, view.feedback?.audioPath)
         wordOpen = true
     }
@@ -154,24 +157,16 @@ private fun PracticeScaffold(
         if (finished) return@Screen SummaryList(view, padding, onExit)
         Column(Modifier.fillMaxSize().padding(padding)) {
             LinearProgressIndicator(progress = { if (view.total == 0) 0f else view.index.toFloat() / view.total }, modifier = Modifier.fillMaxWidth(), trackColor = MaterialTheme.colorScheme.surfaceVariant)
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val hasFeedback = view.feedback != null
+            BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
                 if (maxWidth >= 720.dp) Row {
                     Box(Modifier.weight(1f)) { main() }
-                    if (hasFeedback) Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) { feedback(openWord) }
-                } else if (title.isNotEmpty() && model is RoleplayViewModel) Column {
-                    // El diálogo sigue visible mientras se lee el resultado.
-                    Box(Modifier.weight(1f)) { main() }
-                    if (hasFeedback) Column(Modifier.weight(1.2f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) { feedback(openWord) }
-                } else Column(Modifier.verticalScroll(rememberScrollState())) {
-                    main()
-                    if (hasFeedback) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { feedback(openWord) }
-                }
+                    view.feedback?.let { ResultPane(it, controller, options, openWord, Modifier.weight(1f)) }
+                } else ResultSheet(view, controller, options, openWord, maxHeight, main)
             }
         }
     }
 
-    if (wordOpen) WordDialog(drill, drillState) { drill.close(); wordOpen = false; if (view.phase != Phase.ACCEPTED && view.phase != Phase.REJECTED) controller.resume() }
+    if (wordOpen) WordDialog(drill, drillState) { drill.close(); wordOpen = false; if (pausedByWord) { pausedByWord = false; controller.resume() } }
     if (leaving) AlertDialog(
         onDismissRequest = { leaving = false; controller.resume() },
         title = { Text("¿Salir de la práctica?") },

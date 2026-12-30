@@ -86,6 +86,9 @@ abstract class PracticeController<S : Enum<S>>(
 
     protected val index: Int get() = _view.value.index
 
+    /** Si el resultado sigue en pantalla mientras hablan los demás, hasta la próxima grabación. */
+    protected open val keepsFeedback: Boolean get() = false
+
     // ---- Pasos propios de cada módulo ----
 
     /** Estados iniciales, con sus validaciones. */
@@ -275,7 +278,7 @@ abstract class PracticeController<S : Enum<S>>(
         val summary = _view.value.summary.toMutableList()
         if (accepted) summary += ItemSummary(
             prompt(index), feedback.reference, feedback.recognized, feedback.attempt,
-            feedback.semantic?.score ?: feedback.text?.score ?: 0, feedback.pronunciation.overall,
+            feedback.contentScore, feedback.pronunciation.overall,
             feedback.pronunciation.difficultWords.map { it.word }.distinct()
         )
         _view.update {
@@ -298,7 +301,7 @@ abstract class PracticeController<S : Enum<S>>(
         enterNext()
         accepted = false
         if (index + 1 < total) {
-            _view.update { it.copy(index = it.index + 1, attempts = 0, promptHeard = 0, answerHeard = 0, spoken = null) }
+            _view.update { it.copy(index = it.index + 1, attempts = 0, promptHeard = 0, answerHeard = 0, spoken = null, feedback = it.feedback.takeIf { keepsFeedback }) }
             return true
         }
         enterFinish()

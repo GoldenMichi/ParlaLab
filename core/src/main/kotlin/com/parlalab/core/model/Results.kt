@@ -82,4 +82,10 @@ data class Feedback(
     val text: TextComparison? = null,
     val semantic: SemanticResult? = null,
     val audioPath: String
-)
+) {
+    /** Coincidencia del texto (Roleplay) o del significado (preguntas). */
+    val contentScore: Int get() = semantic?.score ?: text?.score ?: 0
+
+    /** Nota general: contenido y pronunciación, donde lo más flojo pesa el doble. */
+    val overall: Int get() = (2 * minOf(contentScore, pronunciation.overall) + maxOf(contentScore, pronunciation.overall)) / 3
+}

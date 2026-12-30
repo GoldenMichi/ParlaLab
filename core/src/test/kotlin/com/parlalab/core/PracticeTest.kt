@@ -250,6 +250,18 @@ class PracticeTest {
         assertTrue(VoiceCasting.assign(listOf("A"), emptyList()).isEmpty())
     }
 
+    @Test fun `al pasar de pregunta no queda el resultado anterior`() = test {
+        val w = World().apply { heard.addAll(listOf("I go to work by bus", "in Lima")) }
+        val c = questions(w, s = auto.copy(autoAdvance = false)); c.start()
+        c.until { it.phase == Phase.ACCEPTED }; c.next()
+        assertNull("mostraría la respuesta de la pregunta siguiente", c.until { it.index == 1 }.feedback)
+    }
+
+    @Test fun `la nota general la marca lo mas flojo`() {
+        fun note(content: Int, sound: Int) = Feedback(1, "", "", Decision(true, emptyList()), PronunciationResult(sound, 0, 0, 0, null, emptyList()), text = TextComparison(content, emptyList()), audioPath = "").overall
+        assertEquals(100, note(100, 100)); assertEquals(note(90, 60), note(60, 90)); assertEquals(70, note(60, 90)); assertEquals(0, note(0, 0))
+    }
+
     @Test fun `la maquina de estados rechaza saltos`() {
         val m = StateMachine(QaState.RECORD_AUDIO, mapOf(QaState.RECORD_AUDIO to setOf(QaState.TRANSCRIBE), QaState.TRANSCRIBE to setOf(QaState.FINISH))) { _, to -> to != QaState.FINISH }
         assertThrows(IllegalTransition::class.java) { m.go(QaState.NEXT_QUESTION) }
