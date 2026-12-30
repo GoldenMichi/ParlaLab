@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -28,7 +27,6 @@ import com.parlalab.app.ui.meaning
 import com.parlalab.app.ui.practice.MicLevel
 import com.parlalab.app.ui.practice.PermissionButton
 import com.parlalab.app.ui.practice.problemText
-import com.parlalab.app.ui.practice.spokenText
 import com.parlalab.core.chat.*
 import com.parlalab.core.speech.Problem
 
@@ -67,7 +65,7 @@ private fun Messages(view: ChatView, chat: ChatController, model: ChatViewModel,
         items(view.messages, key = { it.id }) { message ->
             val playing = view.playing?.takeIf { it.messageId == message.id }
             Bubble(message.fromAi) {
-                SelectableText(spokenText(message.text, playing?.spoken, meaning.question), MaterialTheme.typography.bodyLarge) { action, selection ->
+                SelectableText(message.text, playing?.spoken, meaning.question, MaterialTheme.typography.bodyLarge) { action, selection ->
                     when (action) {
                         TextAction.PLAY -> chat.playText(selection)
                         TextAction.MEANING -> model.explain(selection, message.text)

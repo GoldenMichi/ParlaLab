@@ -17,7 +17,7 @@ jobs:
       - name: Compilar el motor
         run: |
           cmake -S app/src/main/cpp -B /tmp/b -DCMAKE_BUILD_TYPE=Release > /dev/null
-          cmake --build /tmp/b -j4 --target chat_test ggml-cpu-armv8.2_2 2>&1 | grep -E "error|Built" || true
+          cmake --build /tmp/b -j4 --target chat_test ggml-cpu-armv8.2_2 > /tmp/c.log 2>&1 || (tail -30 /tmp/c.log; exit 1)
       - name: Conversación de prueba
         run: |
           url() { grep -oE 'huggingFace/unsloth/Qwen3.5-'$1'[^"]+' ia/build.gradle.kts | sed 's|huggingFace|https://huggingface.co|'; }

@@ -185,10 +185,10 @@ class ChatTest {
         val z = "\u200b"
         val e = Bilingual.entries(listOf(
             Bilingual.Row("eng/go__Verb__1", "to fit", "ir", 110.0), Bilingual.Row("eng/go__Verb__1", "to move", "ir | andar", 185.4),
-            Bilingual.Row("eng/deadline__Noun__1", "date", "(fin$z/${z}vencimiento de$z/${z}del) plazo (“de (la) entrega”) | data límite$z/${z}tope", 100.0)
+            Bilingual.Row("eng/deadline__Noun__1", "date", "(fin$z/${z}vencimiento de$z/${z}del) plazo (“de (la) entrega”$z/$z“de$z/${z}del sometimiento”) | data límite$z/${z}tope | dedlain", 100.0)
         ))
         assertEquals(listOf("ir", "andar"), e[0].translations); assertEquals("verbo", e[0].kind)
-        assertTrue(e.toString(), e.last().kind == "sustantivo" && e.last().translations.single().startsWith("plazo"))
+        assertTrue(e.toString(), e.last().kind == "sustantivo" && e.last().translations == listOf("plazo", "dedlain"))
         val bases = { w: String -> if (w == "looking") setOf("look", "looking") else if (w == "jobs") setOf("job") else setOf(w) }
         assertTrue("look forward to" in Bilingual.lookups("Looking forward to", bases)); assertEquals(listOf("jobs.".trimEnd('.'), "job"), Bilingual.lookups(" jobs. ", bases))
         assertTrue("una oración no se busca", Bilingual.lookups("How long have you been studying engineering", bases).isEmpty())

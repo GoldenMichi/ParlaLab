@@ -1,6 +1,7 @@
 package com.parlalab.app.ui.chat
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
@@ -9,9 +10,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.Popup
@@ -50,11 +54,20 @@ private class SelectionMenu : TextToolbar, ClipboardManager {
 }
 
 @Composable
-fun SelectableText(text: AnnotatedString, style: TextStyle, onAction: (TextAction, String) -> Unit) {
+fun SelectableText(text: String, spoken: IntRange?, highlight: Color, style: TextStyle, onAction: (TextAction, String) -> Unit) {
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val menu = remember { SelectionMenu() }
     val gap = with(LocalDensity.current) { 12.dp.roundToPx() }
     CompositionLocalProvider(LocalTextToolbar provides menu, LocalClipboardManager provides menu) {
-        SelectionContainer { Text(text, style = style) }
+        SelectionContainer {
+            // La palabra que suena se pinta por detrás: si cambiara el texto, se perdería la selección.
+            Text(text, Modifier.padding(end = 8.dp).drawBehind {
+                val shown = layout ?: return@drawBehind
+                val from = spoken?.first?.coerceIn(0, text.length) ?: return@drawBehind
+                val to = (spoken.last + 1).coerceIn(from, text.length)
+                drawPath(shown.getPathForRange(from, to), highlight.copy(alpha = .25f))
+            }, style = style, onTextLayout = { layout = it })
+        }
     }
     menu.area?.let { area ->
         Popup(popupPositionProvider = remember(area) { NearSelection(area, gap) }) {

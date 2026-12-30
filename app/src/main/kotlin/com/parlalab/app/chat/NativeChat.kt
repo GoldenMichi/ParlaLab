@@ -1,6 +1,8 @@
 package com.parlalab.app.chat
 
 import android.content.res.AssetFileDescriptor
+import android.os.SystemClock
+import android.util.Log
 import androidx.annotation.Keep
 import com.parlalab.app.speech.Cpu
 import com.parlalab.core.chat.ChatModel
@@ -17,6 +19,7 @@ class NativeChat : ChatModel {
     @Volatile private var handle = 0L
     private var listener: ((String) -> Boolean)? = null
     private val oneAtATime = Mutex()
+    internal var threads = Cpu.fastCores()
 
     val loading: Float get() = progress()
 
@@ -27,8 +30,11 @@ class NativeChat : ChatModel {
 
     override suspend fun complete(prompt: String, maxTokens: Int, onText: (String) -> Boolean): String = oneAtATime.withLock {
         check(handle != 0L) { "El modelo está cerrado." }
-        listener = onText
-        val work = CoroutineScope(Dispatchers.Default).async { generate(handle, prompt.toByteArray(), maxTokens, Cpu.fastCores()) }
+        val start = SystemClock.elapsedRealtime()
+        var first = 0L
+        var steps = 0
+        listener = { text -> if (steps++ == 0) first = SystemClock.elapsedRealtime(); onText(text) }
+        val work = CoroutineScope(Dispatchers.Default).async { generate(handle, prompt.toByteArray(), maxTokens, threads) }
         try {
             work.await()?.decodeToString() ?: error("El modelo no pudo responder.")
         } finally {
@@ -37,6 +43,8 @@ class NativeChat : ChatModel {
                 withContext(NonCancellable) { work.join() }
             }
             listener = null
+            val writing = SystemClock.elapsedRealtime() - first
+            Log.i("ParlaChat", "$threads hilos: empezó a los ${first - start} ms; $steps tokens en $writing ms")
         }
     }
 
