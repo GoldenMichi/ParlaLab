@@ -3,7 +3,8 @@ package com.parlalab.app.ui.chat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.parlalab.app.AppContainer
-import com.parlalab.app.chat.AiStatus
+import com.parlalab.app.chat.AiState
+import com.parlalab.app.chat.AiVariant
 import com.parlalab.app.chat.AnkiDeck
 import com.parlalab.app.chat.AnkiDroid
 import com.parlalab.app.chat.TextMeaning
@@ -24,12 +25,13 @@ class ChatSetupViewModel(private val container: AppContainer) : ViewModel() {
     val settings: StateFlow<AppSettings> = container.settings.settings
     val chats: StateFlow<List<ChatEntity>> = container.chats.chats().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    private val _status = MutableStateFlow(container.ai.status())
-    val status: StateFlow<AiStatus> = _status.asStateFlow()
-    val suggestsFull: Boolean = container.ai.suggestsFull
+    private val _ai = MutableStateFlow(container.ai.state())
+    val ai: StateFlow<AiState> = _ai.asStateFlow()
 
     /** Al volver a la pantalla, por si se acaba de instalar la IA. */
-    fun refresh() { _status.value = container.ai.status() }
+    fun refresh() { _ai.value = container.ai.state() }
+
+    fun chooseAi(variant: AiVariant) { updateSettings { it.copy(aiVariant = variant) }; refresh() }
 
     fun updateSettings(change: (AppSettings) -> AppSettings) = container.settings.update(change)
     fun delete(chat: ChatEntity) { viewModelScope.launch { container.chats.deleteChat(chat.id) } }

@@ -24,14 +24,14 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ia/build/datos
-          key: ia-ligera-${{ hashFiles('ia/build.gradle.kts') }}
+          key: ia-dos-${{ hashFiles('ia/build.gradle.kts') }}
       - name: Permitir aceleración
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Compilar antes de abrir el emulador
-        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :ia:assembleLigeraDebug
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :ia:assembleDebug
       - name: AnkiDroid, para probar que las tarjetas llegan
         env:
           GH_TOKEN: ${{ github.token }}

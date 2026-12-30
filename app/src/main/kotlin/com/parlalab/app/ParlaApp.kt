@@ -47,7 +47,7 @@ class AppContainer(context: Context, recorder: VoiceRecorder? = null) {
     val progress = ProgressRepository(database.dao())
     val chats: ChatDao = database.chats()
     val models = OfflineModels(context)
-    val ai = LocalAi(context) { models.meanings() }
+    val ai = LocalAi(context, chosen = { settings.settings.value.aiVariant }) { models.meanings() }
     val anki = AnkiDroid(context)
 
     private val focus = AudioFocus(context)

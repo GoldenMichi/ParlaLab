@@ -22,7 +22,11 @@ fi
 adb shell settings put global hide_error_dialogs 1
 adb logcat -G 16M
 adb logcat -c
-adb shell am instrument -w com.parlalab.app.test/androidx.test.runner.AndroidJUnitRunner | tee device-test/resultado.txt
+runner=com.parlalab.app.test/androidx.test.runner.AndroidJUnitRunner
+adb shell am instrument -w -e notClass com.parlalab.app.AiSwitchTest $runner | tee device-test/resultado.txt
+# Con las dos IA instaladas a la vez, en un proceso nuevo para tener memoria libre
+adb install -r ia/build/outputs/apk/completa/debug/ia-completa-debug.apk
+adb shell am instrument -w -e class com.parlalab.app.AiSwitchTest $runner | tee -a device-test/resultado.txt
 # La app tal como la abre el usuario
 adb shell am start -W -n com.parlalab.app/.MainActivity
 sleep 6
@@ -34,4 +38,4 @@ adb pull /sdcard/Android/data/com.parlalab.app/files/shots device-test/ || true
 for f in device-test/shots/*.jpg; do echo "CAPTURA $(basename $f) $(base64 -w0 $f)"; done
 grep -E "ParlaTest|ParlaChat" device-test/logcat.txt
 grep -E " E AndroidRuntime: | F (DEBUG|libc) |lmkd|lowmemorykiller|parlalab.*has died|ANR in|Zygote.*signal" device-test/logcat.txt | head -80
-grep -q "^OK (" device-test/resultado.txt
+[ "$(grep -c "^OK (" device-test/resultado.txt)" = 2 ]

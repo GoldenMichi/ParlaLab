@@ -2,6 +2,7 @@ package com.parlalab.app.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.parlalab.app.chat.AiVariant
 import com.parlalab.core.model.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +28,9 @@ data class AppSettings(
     /** Conversación por voz; si no, por texto. */
     val chatVoice: Boolean = true,
     val chatReadsAnswers: Boolean = true,
-    val ankiDeck: String? = null
+    val ankiDeck: String? = null,
+    /** IA elegida para conversar; null hasta que el usuario elige. */
+    val aiVariant: AiVariant? = null
 )
 
 class SettingsRepository(context: Context, private val recommended: RecognizerEngine) {
@@ -47,7 +50,7 @@ class SettingsRepository(context: Context, private val recommended: RecognizerEn
             .putBoolean("showTranscript", s.showTranscript).putBoolean("roleplayAuto", s.roleplayAutoAdvance)
             .putString("questionDisplay", s.questionDisplay.name).putString("answerDisplay", s.answerDisplay.name)
             .putBoolean("qaAuto", s.qaAutoAdvance).putBoolean("chatVoice", s.chatVoice).putBoolean("chatReads", s.chatReadsAnswers)
-            .putString("ankiDeck", s.ankiDeck)
+            .putString("ankiDeck", s.ankiDeck).putString("aiVariant", s.aiVariant?.name)
             .apply()
     }
 
@@ -71,7 +74,8 @@ class SettingsRepository(context: Context, private val recommended: RecognizerEn
             qaAutoAdvance = prefs.getBoolean("qaAuto", d.qaAutoAdvance),
             chatVoice = prefs.getBoolean("chatVoice", d.chatVoice),
             chatReadsAnswers = prefs.getBoolean("chatReads", d.chatReadsAnswers),
-            ankiDeck = prefs.getString("ankiDeck", null)
+            ankiDeck = prefs.getString("ankiDeck", null),
+            aiVariant = AiVariant.entries.firstOrNull { it.name == prefs.getString("aiVariant", null) }
         )
     }
 

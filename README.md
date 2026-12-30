@@ -24,7 +24,7 @@ El modo Conversación necesita un segundo APK que solo contiene datos: la IA, un
 | `ParlaLab-IA.apk` (1.3 GB) | Qwen3.5 2B | 6 GB de memoria o más. Conversa mejor |
 | `ParlaLab-IA-ligera.apk` (0.6 GB) | Qwen3.5 0.8B | 4 GB de memoria. Responde antes, con más errores |
 
-Una reemplaza a la otra. La app solo acepta datos firmados con su misma clave. La tarea **ParlaLab IA** de GitHub los genera cuando cambia la carpeta `ia`.
+Puedes instalar las dos y cambiar desde **Conversación con IA** o **Ajustes > Inteligencia artificial**. Si instalaste la ligera con la versión 1.3, la completa la reemplaza; vuelve a descargarla si quieres ambas. La app solo acepta datos firmados con su misma clave. La tarea **ParlaLab IA** de GitHub los genera cuando cambia la carpeta `ia`.
 
 ## Primer uso
 

@@ -50,5 +50,6 @@ jobs:
         run: |
           mv ia/build/outputs/apk/completa/debug/ia-completa-debug.apk ParlaLab-IA.apk
           mv ia/build/outputs/apk/ligera/debug/ia-ligera-debug.apk ParlaLab-IA-ligera.apk
-          gh release view ia > /dev/null 2>&1 || gh release create ia --latest=false --title "ParlaLab IA" --notes "La IA para el modo Conversación. Elige una: ParlaLab-IA.apk (6 GB de memoria o más) o ParlaLab-IA-ligera.apk. Se instala una sola vez, además de ParlaLab."
+          gh release view ia > /dev/null 2>&1 || gh release create ia --latest=false --title "ParlaLab IA" --notes ""
+          gh release edit ia --notes "La IA para el modo Conversación: ParlaLab-IA.apk (completa, 6 GB de memoria o más) o ParlaLab-IA-ligera.apk. Se instala una sola vez, además de ParlaLab 1.4 o posterior. Puedes tener las dos y cambiar desde la app."
           gh release upload ia ParlaLab-IA.apk ParlaLab-IA-ligera.apk --clobber

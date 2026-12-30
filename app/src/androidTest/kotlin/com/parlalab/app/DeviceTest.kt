@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.parlalab.app.chat.AiStatus
+import com.parlalab.app.chat.AiVariant
 import com.parlalab.app.chat.AnkiDroid
 import com.parlalab.app.chat.TextMeaning
 import com.parlalab.app.data.AppDatabase
@@ -246,7 +247,7 @@ class DeviceTest {
     }
 
     @Test fun meanings() = runBlocking {
-        assertEquals(AiStatus.READY, container.ai.status())
+        assertEquals(AiStatus.READY, container.ai.state().status)
         memory("antes del traductor")
         suspend fun ask(selection: String, sentence: String): TextMeaning {
             val t = System.currentTimeMillis()
@@ -286,13 +287,21 @@ class DeviceTest {
             instrumentation.uiAutomation.grantRuntimePermission(app.packageName, AnkiDroid.PERMISSION)
             runBlocking { log("mazos de Anki: ${anki.decks()}") }
         }.onFailure { log("AnkiDroid no está listo: $it") }.isSuccess
-        container.settings.update { it.copy(chatVoice = true, chatReadsAnswers = true, ankiDeck = null) }
+        container.settings.update { it.copy(chatVoice = true, chatReadsAnswers = true, ankiDeck = null, aiVariant = null) }
         queue += listOf("reservation")
 
         screen.setContent { ParlaTheme { AppNavigation(container) } }
         shot("20-inicio")
         screen.onNodeWithText("Conversación con IA").performClick()
         waitFor("¿De qué quieres hablar?")
+        // Solo está la ligera: al elegir la completa se ofrece descargarla y la conversación sigue con la ligera.
+        val form = screen.onNode(hasScrollToNodeAction())
+        form.performScrollToNode(hasText("IA completa"))
+        screen.onNodeWithText("IA completa").performClick()
+        form.performScrollToNode(hasText("Descargar IA completa (1.3 GB)"))
+        shot("20-elegir-ia")
+        assertEquals(AiVariant.LIGHT, container.ai.state().active)
+        form.performScrollToNode(hasText("Comida"))
         screen.onNodeWithText("Comida").performClick()
         shot("21-tema")
         screen.onNodeWithText("Empezar conversación").performClick()

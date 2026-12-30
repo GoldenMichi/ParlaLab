@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Solo datos: los lee la app ParlaLab. No tiene pantallas, código ni permisos. -->
-    <application android:hasCode="false" android:label="ParlaLab IA" android:allowBackup="false" />
+    <application android:hasCode="false" android:label="${nombre}" android:allowBackup="false" />
 </manifest>
