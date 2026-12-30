@@ -2,21 +2,23 @@ import json,subprocess,time,urllib.request as U,os,gzip,sqlite3
 def get(u):
     return U.urlopen(U.Request(u,headers={'User-Agent':'m'}),timeout=600)
 def api(u): return json.load(get(u))
-print("# tendencias")
-try:
-    for m in api("https://huggingface.co/api/models?filter=gguf&sort=trendingScore&limit=100&expand[]=gguf&expand[]=downloads&expand[]=lastModified"):
-        t=(m.get('gguf') or {}).get('total',0)
-        if 0<t<2.6e9: print(m['id'],round(t/1e9,2),m.get('downloads'),m.get('lastModified','')[:10],(m.get('gguf') or {}).get('architecture'))
-except Exception as e: print(e)
-C=[("unsloth/Qwen3.5-0.8B-GGUF","Q4_0"),("unsloth/Qwen3.5-2B-GGUF","Q4_0"),("unsloth/Llama-3.2-1B-Instruct-GGUF","Q4_0"),("unsloth/gemma-3-1b-it-qat-GGUF","Q4_0"),("openbmb/MiniCPM5-1B-GGUF","Q4"),("LiquidAI/LFM2.5-1.2B-Instruct-GGUF","Q4_0"),("ibm-granite/granite-4.0-1b-GGUF","Q4_0")]
-SYS=lambda t:f"""You are Alex, a friendly native English speaker chatting with a person who is learning English. The topic is: {t}.
-Stay on the topic. Use simple, natural, everyday English. Reply with one to three short sentences and usually end with one question.
-Never use lists, headings, emojis or special formatting. Always write in English, even if the person writes in Spanish."""
+import re
+for au in ("Qwen","google","LiquidAI","meta-llama","HuggingFaceTB"):
+    try: print(au,[(x['id'].split('/')[1],x['createdAt'][:10]) for x in api(f"https://huggingface.co/api/models?author={au}&sort=createdAt&direction=-1&limit=100") if re.search(r'(^|[-_])(0\.\d+|1|1\.\d+|2|E2|350|700|3)[BbMm]',x['id'])][:14])
+    except Exception as e: print(au,e)
+C=[("unsloth/Qwen3.5-0.8B-GGUF","Q4_0"),("unsloth/Qwen3.5-0.8B-GGUF","Q8_0"),("unsloth/Qwen3.5-2B-GGUF","Q4_0"),("unsloth/Qwen3.5-2B-GGUF","Q4_K_M")]
+SYS=lambda t:f"""You are Alex, a friendly person having a relaxed chat in English with a learner of English. You are talking about: {t}.
+Rules:
+- Write one or two short sentences in simple, everyday English, then ask one easy question about the topic.
+- React to what the learner just said. Never repeat a question you already asked.
+- If the learner asks what a word means, explain it with easy words and an example.
+- If the learner writes in Spanish or does not understand, say your last message again with easier English words.
+- Always write in English. No lists, no emojis, no special formatting."""
 CH=[("Job interview for a civil engineer",["Hello, good morning. I am here for the interview.","I am study civil engineering in the university and I want work in construction.","Yesterday I go to a building site and I see how they pour the concrete.","What means deadline?","My weak point is that I am very perfectionist."]),
-("Viajes y comida",["Hi! I like travel with my family.","We was in Cusco last year, it is very beautiful.","No entiendo, puedes repetir más fácil?","I eated ceviche and it was delicious."])]
+("Viajes y comida",["Hi! I like travel with my family.","We was in Cusco last year, it is very beautiful.","No entiendo, puedes repetir más fácil?","I eated ceviche and it was delicious.","I don't understand.","ok bye, see you tomorrow"])]
 TR=[("deadline","We have a tight deadline, so the team is working late."),("looking forward to","I'm looking forward to hearing about your trip."),("pour","They pour the concrete early in the morning."),("get along with","Do you get along with your coworkers?"),("How long have you been studying engineering?","")]
 def chat(ms,n=160,temp=0.7):
-    b=json.dumps(dict(messages=ms,max_tokens=n,temperature=temp,top_p=0.9,top_k=20,seed=7,chat_template_kwargs=dict(enable_thinking=False))).encode()
+    b=json.dumps(dict(messages=ms,max_tokens=n,temperature=temp,top_p=0.8,top_k=20,seed=7,presence_penalty=1.0,chat_template_kwargs=dict(enable_thinking=False))).encode()
     r=json.load(U.urlopen(U.Request("http://127.0.0.1:8099/v1/chat/completions",b,{'Content-Type':'application/json'}),timeout=300))
     return r['choices'][0]['message']['content'],r['timings']
 for repo,q in C:
@@ -39,25 +41,14 @@ for repo,q in C:
             print('RSS MB',[l for l in open(f'/proc/{p.pid}/status') if 'VmRSS' in l or 'RssAnon' in l])
             for t,us in CH:
                 ms=[dict(role='system',content=SYS(t))]
-                ms.append(dict(role='user',content='(Start the conversation: greet me and ask a first question about the topic.)'))
+                ms.append(dict(role='user',content='Hi Alex!'))
                 a,_=chat(ms); ms.append(dict(role='assistant',content=a)); print(f'## {t}\nIA:',a)
                 for u in us:
                     ms.append(dict(role='user',content=u)); a,tm=chat(ms); ms.append(dict(role='assistant',content=a))
                     print('YO:',u,'\nIA:',a,f"[{tm['predicted_n']} tok]")
-            print('## significado')
-            for w,c in TR:
-                x=f'Sentence: "{c}"\n' if c else ''
-                a,_=chat([dict(role='user',content=f'{x}Traduce al español «{w}»'+(' según su sentido en esa oración' if c else '')+'. Responde solo con la traducción, sin explicaciones.')],60,0.1); print(w,'→',a)
-                if c:
-                    a,_=chat([dict(role='user',content=f'{x}Explica en español, en una frase corta y sencilla, qué significa «{w}» en esa oración.')],90,0.1); print('   ',a)
         finally: p.kill(); p.wait()
     except Exception as e: print('ERROR',repr(e))
-print("\n# wikdict")
-os.makedirs('datos',exist_ok=True)
-for u in ["https://download.wikdict.com/dictionaries/sqlite/2/en-es.sqlite3","https://download.wikdict.com/dictionaries/sqlite/2_2025-11/en-es.sqlite3"]:
-    try:
-        d=get(u).read(); open('datos/en-es.sqlite3','wb').write(d); print(u,len(d))
-        c=sqlite3.connect('datos/en-es.sqlite3')
-        for n,s in c.execute("select name,sql from sqlite_master"): print(n,s,c.execute(f'select count(*) from "{n}"').fetchone() if s and 'TABLE' in s.upper() else '')
-        break
-    except Exception as e: print(u,repr(e))
+
+print("\n# traductor")
+i=api("https://huggingface.co/api/models/Xenova/opus-mt-en-es?blobs=true"); print(i['sha'],[(s['rfilename'],s.get('size'),(s.get('lfs') or {}).get('sha256')) for s in i['siblings'] if 'quant' in s['rfilename'] or not s['rfilename'].endswith('onnx')])
+print(api("https://huggingface.co/api/models/Helsinki-NLP/opus-mt-en-es").get('cardData'))
