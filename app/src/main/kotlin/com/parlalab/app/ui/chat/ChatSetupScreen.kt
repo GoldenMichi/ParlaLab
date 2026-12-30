@@ -74,7 +74,6 @@ fun ChatSetupScreen(model: ChatSetupViewModel, onBack: () -> Unit, onOpen: (Long
                 ) { v -> model.updateSettings { it.copy(chatVoice = v) } }
                 if (settings.chatVoice) SwitchRow("Leer en voz alta las respuestas", settings.chatReadsAnswers, { v -> model.updateSettings { it.copy(chatReadsAnswers = v) } })
             }
-            audioOptions(settings, model::updateSettings)
             if (chats.isNotEmpty()) item { SectionTitle("Continuar una conversación") }
             items(chats, key = { it.id }) { chat ->
                 Surface(onClick = { onOpen(chat.id) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -84,6 +83,7 @@ fun ChatSetupScreen(model: ChatSetupViewModel, onBack: () -> Unit, onOpen: (Long
                     }
                 }
             }
+            audioOptions(settings, model::updateSettings)
         }
     }
 }

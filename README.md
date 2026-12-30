@@ -4,6 +4,7 @@ App Android para practicar listening, speaking y pronunciación en inglés. Es *
 
 - **Roleplay:** interpretas un personaje; los demás hablan, cada uno con su voz.
 - **Question & Answer:** escuchas preguntas y respondes con tus palabras. Se compara el significado, no el texto.
+- **Conversación con IA:** chateas en inglés, por voz o por texto, del tema que elijas. La IA corre en el teléfono.
 
 ## Generar el APK con GitHub
 
@@ -13,6 +14,17 @@ App Android para practicar listening, speaking y pronunciación en inglés. Es *
 4. Ábrelo en el teléfono (Android 8 o superior) y permite la instalación.
 
 En una computadora con Android Studio también basta con abrir la carpeta y elegir **Build > Build APK(s)**. La primera compilación descarga los modelos de voz (unos 300 MB).
+
+## ParlaLab IA
+
+El modo Conversación necesita un segundo APK que solo contiene datos: la IA, un traductor y un diccionario inglés-español. Se instala una vez, desde el enlace que muestra la app o desde **Releases > ParlaLab IA**. Va aparte para que actualizar ParlaLab no obligue a descargar más de un giga.
+
+| Archivo | Modelo | Para |
+|---|---|---|
+| `ParlaLab-IA.apk` (1.3 GB) | Qwen3.5 2B | 6 GB de memoria o más. Conversa mejor |
+| `ParlaLab-IA-ligera.apk` (0.6 GB) | Qwen3.5 0.8B | 4 GB de memoria. Responde antes, con más errores |
+
+Una reemplaza a la otra. La app solo acepta datos firmados con su misma clave. La tarea **ParlaLab IA** de GitHub los genera cuando cambia la carpeta `ia`.
 
 ## Primer uso
 
@@ -26,6 +38,9 @@ La app usa las voces en inglés del teléfono. Si falta alguna, ofrece un botón
 | Reconocimiento de voz | Whisper Small (principal) o Vosk (rápido) | `app/src/main/cpp/whisper_engine.cpp`, `app/speech/WhisperRecognizer.kt`, `app/speech/VoskRecognizer.kt` |
 | Evaluación fonética | PocketSphinx y comparación propia de sonidos | `app/src/main/cpp/phonetic.c`, `core/phonetics` |
 | Significado de las respuestas | Reglas propias sobre WordNet | `core/semantic` |
+| Conversación | Qwen3.5 con llama.cpp | `app/src/main/cpp/chat_engine.cpp`, `core/chat` |
+| Significado de un texto seleccionado | Diccionario WikDict y traductor OPUS-MT con ONNX Runtime | `app/chat/LocalAi.kt`, `core/translate` |
+| Tarjetas | Interfaz pública de AnkiDroid | `app/chat/AnkiDroid.kt` |
 | Análisis de diálogos y preguntas | Analizador propio y revisión del usuario | `core/parser` |
 
 ### Whisper o Vosk
@@ -59,10 +74,19 @@ Al terminar de hablar aparece una hoja con lo que entendió la app y una nota ge
 
 La nota general combina el contenido y la pronunciación; la más baja pesa el doble. Es solo informativa: para aceptar un intento cuentan los mínimos de arriba.
 
+### Conversación con IA
+
+- **Por voz**, nada se envía sin confirmarlo: aparece lo que se entendió y se puede corregir, repetir o descartar.
+- Cada mensaje tiene un botón para oírlo.
+- Al mantener pulsada una palabra o seleccionar un texto aparecen tres opciones: **Reproducir**, **Significado** y **Anki**. La tarjeta se puede editar y se elige el mazo.
+- El significado no lo da la IA, porque los modelos pequeños traducen mal: sale de un diccionario y de un traductor aparte.
+- Las conversaciones se guardan en el teléfono y se pueden continuar.
+
 ## Estructura
 
 ```
 core/    Kotlin puro: parsers, evaluación, máquinas de estados, estadísticas y sus pruebas
+ia/      APK de datos con la IA, el traductor y el diccionario
 app/     Android: Compose + MVVM, Room, micrófono, voces y código nativo
 tools/   Script que genera los datos de idioma incluidos
 ```
@@ -75,6 +99,8 @@ tools/   Script que genera los datos de idioma incluidos
 - La comparación de significados cubre frases cotidianas. En textos muy técnicos o largos fallará más.
 - La corrección gramatical cubre unos 30 errores frecuentes.
 - No se importan PDF.
+- La IA es pequeña: conversa con soltura, pero puede inventar datos. No sirve como fuente de información.
+- La IA no corrige tus errores uno por uno; solo conversa.
 
 ## Prueba en el teléfono
 
@@ -83,6 +109,7 @@ tools/   Script que genera los datos de idioma incluidos
 - [ ] Preguntas: «I get up at 7 AM» se acepta y «I go to work by car» se rechaza.
 - [ ] Decir *think* como *sink*: el resultado señala el sonido.
 - [ ] Negar el micrófono, quedarse en silencio y recibir una llamada: la app lo explica y retoma el mismo turno.
+- [ ] Conversación: hablar, corregir lo entendido, enviarlo, seleccionar una palabra y guardarla en AnkiDroid.
 - [ ] Modo avión: todo sigue funcionando.
 - [ ] Progreso: aparecen la sesión, las palabras difíciles y el tiempo.
 
