@@ -66,14 +66,16 @@ class LocalAi(private val context: Context, private val words: suspend () -> Wor
     suspend fun chat(): ChatModel = lock.withLock {
         // Una vez empezado hay que terminar de abrirlo: si no, quedaría en memoria sin dueño.
         chat ?: withContext(NonCancellable + Dispatchers.IO) {
-            val engine = NativeChat()
-            opening = engine
             try {
+                val engine = NativeChat()
+                opening = engine
                 file("chat/model.bin").use { engine.open(it) }
+                engine
+            } catch (e: LinkageError) {
+                throw IllegalStateException("Este teléfono no es compatible con el motor de la IA.", e)
             } finally {
                 opening = null
             }
-            engine
         }.also { chat = it }
     }
 

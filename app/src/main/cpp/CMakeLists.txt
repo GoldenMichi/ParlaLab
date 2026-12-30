@@ -56,12 +56,15 @@ endif ()
 
 # ---- Conversación con la IA (llama.cpp) ----
 if (ANDROID_ABI STREQUAL "arm64-v8a" OR ANDROID_ABI STREQUAL "x86_64" OR NOT ANDROID)
+    # Los teléfonos nuevos usan páginas de memoria de 16 KB
+    if (ANDROID)
+        add_link_options(-Wl,-z,max-page-size=16384)
+    endif ()
     add_subdirectory(llama)
     if (ANDROID)
         add_library(parlachat SHARED chat_engine.cpp chat_jni.cpp)
         target_compile_features(parlachat PRIVATE cxx_std_17)
         target_link_libraries(parlachat PRIVATE llama)
-        target_link_options(parlachat PRIVATE -Wl,-z,max-page-size=16384)
     else ()
         # En el ordenador: prueba del motor con un modelo real
         add_executable(chat_test chat_test.cpp chat_engine.cpp)
