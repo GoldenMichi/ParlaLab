@@ -12,7 +12,7 @@ App Android para practicar listening, speaking y pronunciación en inglés. Es *
 3. Al terminar, descarga `ParlaLab.apk` desde **Releases**.
 4. Ábrelo en el teléfono (Android 8 o superior) y permite la instalación.
 
-En una computadora con Android Studio también basta con abrir la carpeta y elegir **Build > Build APK(s)**. La primera compilación descarga el modelo de voz (39 MB).
+En una computadora con Android Studio también basta con abrir la carpeta y elegir **Build > Build APK(s)**. La primera compilación descarga los modelos de voz (unos 300 MB).
 
 ## Primer uso
 
@@ -23,10 +23,18 @@ La app usa las voces en inglés del teléfono. Si falta alguna, ofrece un botón
 | Función | Motor libre | Dónde |
 |---|---|---|
 | Voces de los personajes | Voces instaladas en Android | `app/speech/DeviceTts.kt` |
-| Reconocimiento de voz | Vosk, modelo pequeño de inglés | `app/speech/VoskRecognizer.kt` |
+| Reconocimiento de voz | Whisper Small (principal) o Vosk (rápido) | `app/src/main/cpp/whisper_engine.cpp`, `app/speech/WhisperRecognizer.kt`, `app/speech/VoskRecognizer.kt` |
 | Evaluación fonética | PocketSphinx y comparación propia de sonidos | `app/src/main/cpp/phonetic.c`, `core/phonetics` |
 | Significado de las respuestas | Reglas propias sobre WordNet | `core/semantic` |
 | Análisis de diálogos y preguntas | Analizador propio y revisión del usuario | `core/parser` |
+
+### Whisper o Vosk
+
+Se elige en **Ajustes > Reconocimiento de voz**. La app empieza con Whisper si el teléfono es de 64 bits y tiene 4 GB de memoria o más; si no, con Vosk. Si Whisper no se puede abrir, sigue con Vosk.
+
+Whisper analiza normalmente ventanas de 30 segundos. Aquí la ventana se recorta a lo que dura la frase, lo que reduce la espera unas 4 veces. También se descarta el texto dudoso, porque con ruido o silencio Whisper tiende a inventar palabras.
+
+Whisper corrige lo que oye: puede escribir *think* aunque se diga *sink*. Por eso la pronunciación la evalúa siempre un motor aparte.
 
 ### Evaluación fonética
 
@@ -55,7 +63,8 @@ tools/   Script que genera los datos de idioma incluidos
 
 ## Límites conocidos
 
-- El reconocimiento sin conexión se equivoca más que los servicios de pago, sobre todo con nombres propios y ruido. Conviene hablar cerca del teléfono.
+- El reconocimiento puede fallar con nombres propios y ruido, sobre todo con Vosk. Conviene hablar cerca del teléfono.
+- Whisper usa unos 500 MB de memoria y tarda más en teléfonos sencillos.
 - El modelo fonético se entrenó con inglés estadounidense. Con acento británico se admiten sus variantes más comunes.
 - La comparación de significados cubre frases cotidianas. En textos muy técnicos o largos fallará más.
 - La corrección gramatical cubre unos 30 errores frecuentes.
