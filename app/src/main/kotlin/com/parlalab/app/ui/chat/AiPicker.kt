@@ -19,7 +19,7 @@ import com.parlalab.app.ui.common.*
 private val AiVariant.label: String get() = if (this == AiVariant.FULL) "IA completa" else "IA ligera"
 private val AiVariant.size: String get() = if (this == AiVariant.FULL) "1.3 GB" else "0.6 GB"
 
-private const val KEEPS_BOTH = "Tendrás las dos instaladas y podrás cambiar aquí al instante. Instala el archivo nuevo, que termina en «v2»: los descargados antes pueden reemplazar a la otra IA."
+private const val KEEPS_BOTH = "Tendrás las dos instaladas y podrás cambiar aquí cuando quieras. Instala el archivo nuevo, que termina en «v2»: los descargados antes pueden reemplazar a la otra IA."
 
 /**
  * Cambia entre la IA completa y la ligera. [chosen] puede no estar instalada todavía:
