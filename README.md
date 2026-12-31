@@ -81,6 +81,8 @@ La nota general combina el contenido y la pronunciación; la más baja pesa el d
 - Al mantener pulsada una palabra o seleccionar un texto aparecen tres opciones: **Reproducir**, **Significado** y **Anki**. La tarjeta se puede editar y se elige el mazo.
 - El significado no lo da la IA, porque los modelos pequeños traducen mal: sale de un diccionario y de un traductor aparte.
 - Las conversaciones se guardan en el teléfono y se pueden continuar.
+- La IA se abre mientras eliges el tema, y en modo voz empieza a hablar en cuanto termina su primera oración.
+- La velocidad de la última respuesta aparece bajo «Inteligencia artificial».
 
 ## Estructura
 
