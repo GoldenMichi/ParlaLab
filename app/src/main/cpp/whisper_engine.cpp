@@ -2,21 +2,19 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdlib>
-#include <sstream>
 
-#include <cstdio>
 #include "whisper.h"
 
 namespace {
 constexpr int FRAMES_PER_SECOND = 50;   // Instantes de audio que ve el modelo por segundo
 constexpr int FULL_WINDOW = 1500;       // 30 s
+constexpr int MARGIN = 256;             // 5 s: con menos, las frases cortas salían repetidas varias veces
 }
 
 /*
  * Whisper analiza siempre ventanas de 30 s, aunque se hable 3. Aquí la ventana se
- * recorta a lo que dura la frase más un margen: en las mediciones da el mismo texto
- * y tarda entre 4 y 5 veces menos.
+ * recorta a lo que dura la frase más un margen: tarda unas 3 veces menos.
+ * El margen está medido con tools/voz/medir.py; antes de bajarlo hay que repetir esa medición.
  */
 static int window_for(size_t samples, int margin)
 {
@@ -25,8 +23,6 @@ static int window_for(size_t samples, int margin)
     const int frames = (int)std::ceil(seconds * FRAMES_PER_SECOND) + margin;
     return std::min(FULL_WINDOW, std::max(192, (frames + 63) / 64 * 64));
 }
-
-static int option(const char *name, int normal) { const char *v = getenv(name); return v ? atoi(v) : normal; }
 
 /* Quita el silencio de los extremos: deja medio segundo a cada lado de la voz. */
 static std::vector<float> speech_only(const std::vector<float> &pcm)
@@ -43,7 +39,7 @@ static std::vector<float> speech_only(const std::vector<float> &pcm)
     std::sort(sorted.begin(), sorted.end());
     const float quiet = sorted[sorted.size() / 20], loud = sorted[sorted.size() * 97 / 100];
     if (loud - quiet < 12) return pcm; // Sin diferencia clara entre voz y fondo
-    const float threshold = std::max(quiet + (loud - quiet) * (option("UMBRAL", 25) / 100.0f), loud - 35);
+    const float threshold = std::max(quiet + (loud - quiet) * 0.25f, loud - 35);
     int first = -1, last = -1;
     for (int i = 0; i + 2 < (int)level.size(); i++) {
         if (level[i] > threshold && level[i + 1] > threshold && level[i + 2] > threshold) { if (first < 0) first = i; last = i + 2; }
@@ -72,10 +68,9 @@ static bool loops(const std::string &text)
 
 bool WhisperEngine::transcribe(const std::vector<float> &pcm, int threads, std::string &text)
 {
-    const std::vector<float> audio = option("RECORTA", 1) ? speech_only(pcm) : pcm;
-    if (!run(audio, threads, option("MARGEN", 256), text)) return false;
-    if (loops(text)) { fprintf(stderr, "  bucle: %s\n", text.c_str()); return run(audio, threads, 1500, text); }
-    return true;
+    const std::vector<float> audio = speech_only(pcm);
+    if (!run(audio, threads, MARGIN, text)) return false;
+    return !loops(text) || run(audio, threads, FULL_WINDOW, text);
 }
 
 bool WhisperEngine::run(const std::vector<float> &pcm, int threads, int margin, std::string &text)

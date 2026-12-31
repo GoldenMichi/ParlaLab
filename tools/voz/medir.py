@@ -1,4 +1,4 @@
-"""Compara variantes del reconocimiento con voces reales, silencios y ruido."""
+"""Prueba el reconocimiento con voces reales, silencios y ruido. Falla si alguna frase sale repetida."""
 import glob, os, re, subprocess, sys, wave
 import numpy as np, soundfile, io
 from datasets import load_dataset, Audio
@@ -47,17 +47,17 @@ def loops(w):
             best = max(best, t)
     return best
 refs = {n: t for n, _, t in clips}
-variants = {'final': {}, 'final, umbral 35': {'UMBRAL': '35'}, 'sin recorte': {'RECORTA': '0'}, 'margen 384': {'MARGEN': '384'}}
-for v, env in variants.items():
-    files = sorted(glob.glob('/tmp/w/*.wav'))
-    r = subprocess.run([sys.argv[1], sys.argv[2], *files], capture_output=True, text=True, env={**os.environ, **env})
-    rows = [l.split('\t') for l in r.stdout.splitlines()]
-    print(f'\n## {v} ({len(rows)} de {len(files)}), bucles detectados y reintentados: {r.stderr.count("bucle:")}', flush=True)
-    shown = 0
-    for k in kinds:
-        part = [(os.path.basename(f).split('.')[1], int(ms), t) for f, ms, t in rows if os.path.basename(f).startswith(k + '.')]
-        errs = [wer(words(refs[n]), words(t)) for n, _, t in part if refs[n]]
-        bad = [(n, t) for n, _, t in part if loops(words(t)) > 1]
-        print(f'{k:7} bucles {len(bad):2}/{len(part)}  errores {100 * np.mean(errs):5.1f} %  {np.mean([m for _, m, _ in part]):5.0f} ms  vacías {sum(not t.strip() for _, _, t in part)}')
-        for n, t in bad[:3]:
-            if shown < 8: print('     ', n, '→', t[:220]); shown += 1
+files = sorted(glob.glob('/tmp/w/*.wav'))
+r = subprocess.run([sys.argv[1], sys.argv[2], *files], capture_output=True, text=True)
+rows = [l.split('\t') for l in r.stdout.splitlines()]
+repeated = 0
+shown = 0
+for k in kinds:
+    part = [(os.path.basename(f).split('.')[1], int(ms), t) for f, ms, t in rows if os.path.basename(f).startswith(k + '.')]
+    errs = [wer(words(refs[n]), words(t)) for n, _, t in part if refs[n]]
+    bad = [(n, t) for n, _, t in part if loops(words(t)) > 1]
+    print(f'{k:7} bucles {len(bad):2}/{len(part)}  errores {100 * np.mean(errs):5.1f} %  {np.mean([m for _, m, _ in part]):5.0f} ms  vacías {sum(not t.strip() for _, _, t in part)}')
+    repeated += len(bad)
+    for n, t in bad[:3]:
+        if shown < 8: print('     ', n, '→', t[:220]); shown += 1
+sys.exit(len(rows) != len(files) or repeated > 0)
