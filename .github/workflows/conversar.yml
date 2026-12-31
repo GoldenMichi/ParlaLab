@@ -24,5 +24,6 @@ jobs:
           export LD_LIBRARY_PATH=/tmp/b/bin:/tmp/b/llama/src:/tmp/b/llama/ggml/src
           for m in 0.8B 2B; do
             echo "=== Qwen3.5 $m"; curl -sLf -o /tmp/m.gguf "$(url $m)"
-            /tmp/b/chat_test /tmp/m.gguf $(find /tmp/b -name 'libggml-cpu-armv8.2_2.so' | head -1) tools/chat/instrucciones.md tools/chat/*.txt
+            /tmp/b/chat_test /tmp/m.gguf $(find /tmp/b -name 'libggml-cpu-armv8.2_2.so' | head -1) tools/chat/instrucciones.md tools/chat/*.txt tools/chat/tiempos/*.txt
+            /tmp/b/chat_test /tmp/m.gguf $(find /tmp/b -name 'libggml-cpu-armv8.2_2.so' | head -1) tools/chat/oraciones/instrucciones.md tools/chat/oraciones/*.txt
           done
