@@ -19,8 +19,8 @@ object ChatPrompt {
     /** Se olvida por bloques: así lo ya calculado sirve durante varios turnos seguidos. */
     private const val BLOCK = 10
 
-    /** Los modelos pequeños no siempre deducen qué hacer cuando el usuario se pierde: se les dice. */
-    private const val SIMPLER = " (I did not understand your last message. Say it again in English with fewer and easier words.)"
+    /** Los modelos pequeños no siempre deducen qué hacer cuando el usuario se pierde: se les dice claro, en vez de su mensaje. */
+    private const val SIMPLER = "Sorry, that was too difficult for me. Please say the same thing with very easy words."
     private val lost = Regex(
         "\\bno (te |le |lo |la )?(entend|entiend|comprend)|\\brep(it|et|eat)|m[aá]s (f[aá]cil|despacio|simple|sencillo)|\\b(don'?t|do not|didn'?t|did not|can'?t) (understand|get it)|say (that|it) again|what do you mean",
         RegexOption.IGNORE_CASE
@@ -35,7 +35,7 @@ object ChatPrompt {
     val START: String = """
         <|im_start|>system
         You are Alex, a friendly person chatting in English with a learner of English.
-        - Write one or two short sentences in simple, everyday English, then ask one easy question.
+        - Write one short sentence in simple, everyday English, then ask one easy question.
         - React to what the learner just said. Never repeat a question.
         - If the learner asks what a word means, explain it with easy words.
         - Always write in English. No lists, no emojis.
@@ -46,10 +46,9 @@ object ChatPrompt {
     fun history(topic: String, messages: List<ChatMessage>): String = buildString {
         append(START).append(' ').append(clean(topic)).append("<|im_end|>\n")
         // La IA abre la conversación, pero el modelo espera que alguien le hable primero.
-        append("<|im_start|>user\nHi Alex!<|im_end|>\n")
+        append("<|im_start|>user\nHi Alex! Let's talk about ").append(clean(topic)).append(".<|im_end|>\n")
         messages.drop(firstKept(messages)).forEach { m ->
-            append(if (m.fromAi) AI_START else "<|im_start|>user\n").append(clean(m.text))
-            if (!m.fromAi && lost.containsMatchIn(m.text)) append(SIMPLER)
+            append(if (m.fromAi) AI_START else "<|im_start|>user\n").append(if (!m.fromAi && lost.containsMatchIn(m.text)) SIMPLER else clean(m.text))
             append("<|im_end|>\n")
         }
     }
