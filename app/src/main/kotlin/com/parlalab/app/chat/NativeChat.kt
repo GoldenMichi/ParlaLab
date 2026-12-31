@@ -14,6 +14,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+/** [pieces] por segundo: una palabra ocupa 1,3 piezas de media. [variant] es la versión del cálculo que admitió el procesador. */
+data class AiSpeed(val firstMs: Long, val pieces: Float, val threads: Int, val variant: String)
+
 /** Modelo de lenguaje en el teléfono, mediante llama.cpp. Lee el archivo sin copiarlo; [open] tarda unos segundos. */
 class NativeChat : ChatModel {
     @Volatile private var handle = 0L
@@ -28,22 +31,43 @@ class NativeChat : ChatModel {
         check(handle != 0L) { "No se pudo abrir el modelo de conversación." }
     }
 
-    override suspend fun complete(prompt: String, maxTokens: Int, onText: (String) -> Boolean): String = oneAtATime.withLock {
+    /** Medidas de la última respuesta; null si todavía no hubo ninguna. */
+    @Volatile var speed: AiSpeed? = null
+        private set
+
+    override suspend fun prepare(text: String) = prepare(text, keep = false)
+
+    /** Lee las instrucciones y las guarda como punto de partida de cualquier conversación. */
+    suspend fun prepareStart(text: String) = prepare(text, keep = true)
+
+    private suspend fun prepare(text: String, keep: Boolean) = running { prepare(handle, text.toByteArray(), threads, keep) }.let { check(it) { "El modelo no pudo leer el texto." } }
+
+    /** Ejecuta un cálculo cada vez. Al cancelar, lo detiene y espera a que pare. */
+    private suspend fun <T> running(block: () -> T): T = oneAtATime.withLock {
         check(handle != 0L) { "El modelo está cerrado." }
-        val start = SystemClock.elapsedRealtime()
-        var first = 0L
-        var steps = 0
-        listener = { text -> if (steps++ == 0) first = SystemClock.elapsedRealtime(); onText(text) }
-        val work = CoroutineScope(Dispatchers.Default).async { generate(handle, prompt.toByteArray(), maxTokens, threads) }
+        val work = CoroutineScope(Dispatchers.Default).async { block() }
         try {
-            work.await()?.decodeToString() ?: error("El modelo no pudo responder.")
+            work.await()
         } finally {
             if (!work.isCompleted) {
                 cancel(handle)
                 withContext(NonCancellable) { work.join() }
             }
+        }
+    }
+
+    override suspend fun complete(prompt: String, maxTokens: Int, onText: (String) -> Boolean): String = running {
+        val start = SystemClock.elapsedRealtime()
+        var first = 0L
+        var steps = 0
+        listener = { text -> if (steps++ == 0) first = SystemClock.elapsedRealtime(); onText(text) }
+        try {
+            generate(handle, prompt.toByteArray(), maxTokens, threads)?.decodeToString() ?: error("El modelo no pudo responder.")
+        } finally {
             listener = null
-            if (steps > 0) Log.i("ParlaChat", "$threads hilos: empezó a los ${first - start} ms; $steps tokens en ${SystemClock.elapsedRealtime() - first} ms")
+            val writing = SystemClock.elapsedRealtime() - first
+            if (steps > 0) Log.i("ParlaChat", "$threads hilos: empezó a los ${first - start} ms; $steps tokens en $writing ms")
+            if (steps > 3) speed = AiSpeed(first - start, (steps - 1) * 1000f / writing.coerceAtLeast(1), threads, backend().removePrefix("libggml-cpu-").removeSuffix(".so"))
         }
     }
 
@@ -60,6 +84,8 @@ class NativeChat : ChatModel {
     private external fun open(fd: Int, offset: Long, length: Long, backends: String, contextSize: Int): Long
     private external fun progress(): Float
     private external fun generate(handle: Long, prompt: ByteArray, maxTokens: Int, threads: Int): ByteArray?
+    private external fun prepare(handle: Long, prompt: ByteArray, threads: Int, keep: Boolean): Boolean
+    private external fun backend(): String
     private external fun cancel(handle: Long)
     private external fun close(handle: Long)
 

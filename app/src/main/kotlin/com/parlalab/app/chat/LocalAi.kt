@@ -7,6 +7,7 @@ import android.content.res.AssetManager
 import android.database.sqlite.SQLiteDatabase
 import android.os.Process
 import com.parlalab.core.chat.ChatModel
+import com.parlalab.core.chat.ChatPrompt
 import com.parlalab.core.semantic.WordMeanings
 import com.parlalab.core.translate.Bilingual
 import com.parlalab.core.translate.BilingualEntry
@@ -35,7 +36,7 @@ enum class AiVariant(file: String) {
 }
 
 /** [active] es la que se usa ahora: la elegida si está instalada o, si no, la que haya. */
-class AiState(val status: AiStatus, private val packages: Map<AiVariant, String>, val active: AiVariant?, val suggestsFull: Boolean) {
+class AiState(val status: AiStatus, private val packages: Map<AiVariant, String>, val active: AiVariant?, val suggestsFull: Boolean, val speed: AiSpeed?) {
     val installed: Set<AiVariant> get() = packages.keys
 
     /** La IA ligera de la versión 1.3 llevaba el nombre de la completa, así que instalar la completa la reemplaza. */
@@ -66,7 +67,7 @@ class LocalAi(private val context: Context, private val chosen: () -> AiVariant?
     fun state(): AiState {
         val packages = if (Process.is64Bit()) installed() else emptyMap()
         val status = if (!Process.is64Bit()) AiStatus.UNSUPPORTED else if (packages.isEmpty()) AiStatus.MISSING else AiStatus.READY
-        return AiState(status, packages, activeOf(packages.keys), suggestsFull)
+        return AiState(status, packages, activeOf(packages.keys), suggestsFull, chat?.speed ?: speed)
     }
 
     /** La IA completa necesita teléfonos con 6 GB de memoria o más (Android informa algo menos). */
@@ -75,6 +76,8 @@ class LocalAi(private val context: Context, private val chosen: () -> AiVariant?
         (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory)
         memory.totalMem > 5_200_000_000L
     }
+
+    private var speed: AiSpeed? = null
 
     /** De 0 a 1 mientras se abre el modelo; null si ya está listo. */
     val loading: Float? get() = opening?.loading
@@ -89,6 +92,8 @@ class LocalAi(private val context: Context, private val chosen: () -> AiVariant?
                 val engine = NativeChat()
                 opening = engine
                 checkNotNull(assets(name)).openFd(MODEL).use { engine.open(it) }
+                opening = null
+                engine.prepareStart(ChatPrompt.START)
                 engine
             } catch (e: LinkageError) {
                 throw IllegalStateException("Este teléfono no es compatible con el motor de la IA.", e)
@@ -159,6 +164,7 @@ class LocalAi(private val context: Context, private val chosen: () -> AiVariant?
     }
 
     private suspend fun closeChat() {
+        speed = chat?.speed ?: speed
         chat?.close()
         chat = null
         chatPackage = null

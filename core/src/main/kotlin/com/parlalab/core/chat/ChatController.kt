@@ -11,6 +11,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,7 +50,7 @@ class ChatVoice(val voice: suspend () -> Voice?, val speed: () -> Speed)
 class ChatController(
     private val scope: CoroutineScope, private val topic: String, history: List<ChatMessage>, private val model: suspend () -> ChatModel,
     private val recorder: VoiceRecorder, private val stt: SpeechToTextEngine, private val tts: TextToSpeechEngine, private val voice: ChatVoice,
-    /** Leer en voz alta cada respuesta al terminar. */
+    /** Leer en voz alta cada respuesta mientras se escribe. */
     private val readAnswers: () -> Boolean, private val save: suspend (fromAi: Boolean, text: String) -> Long
 ) {
     private val _view = MutableStateFlow(ChatView(messages = history))
@@ -60,7 +61,18 @@ class ChatController(
     private var audioJob: Job? = null
 
     /** La IA abre la conversación, o contesta si quedó un mensaje sin respuesta. */
-    fun start() { if (_view.value.messages.lastOrNull()?.fromAi != true) answer() }
+    fun start() {
+        if (_view.value.messages.lastOrNull()?.fromAi != true) answer()
+        else scope.launch {
+            try {
+                model().prepare(ChatPrompt.history(topic, _view.value.messages))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Solo era un adelanto: si la IA no abre, se avisará al responder.
+            }
+        }
+    }
 
     fun send(text: String) {
         val message = text.trim()
@@ -83,9 +95,12 @@ class ChatController(
     }
 
     private suspend fun respond() {
+        val reader = if (readAnswers()) AnswerReader() else null
         val answer = try {
             val raw = model().complete(ChatPrompt.build(topic, _view.value.messages), ChatPrompt.MAX_TOKENS) { soFar ->
-                _view.update { it.copy(answering = soFar.trimStart()) }
+                val text = soFar.trimStart()
+                _view.update { it.copy(answering = text) }
+                reader?.read(text, ChatPrompt.finishedLength(text))
                 !ChatPrompt.isComplete(soFar)
             }
             ChatPrompt.tidy(raw)
@@ -95,12 +110,43 @@ class ChatController(
             ""
         }
         if (answer.isEmpty()) {
+            reader?.close()
             _view.update { it.copy(answering = null, aiFailed = true) }
             return
         }
         val id = save(true, answer)
         _view.update { it.copy(messages = it.messages + ChatMessage(id, true, answer), answering = null) }
-        if (readAnswers() && _view.value.input == ChatInput.READY) play(id)
+        reader?.finish(id, answer)
+    }
+
+    /** Lee una respuesta mientras se escribe, oración por oración: no hace falta esperar a que termine. */
+    private inner class AnswerReader {
+        private val parts = Channel<Pair<Int, String>>(Channel.UNLIMITED)
+        private var sent = 0
+        private var id: Long? = null
+        private var started: Job? = null
+
+        fun read(text: String, until: Int) {
+            if (until <= sent || until > text.length) return
+            parts.trySend(sent to text.substring(sent, until))
+            sent = until
+            if (started == null) {
+                audio {
+                    for ((from, part) in parts) say(part.trimEnd()) { range -> Playing(id, range?.let { from + it.first..from + it.last }) }
+                }
+                started = audioJob
+            }
+        }
+
+        fun finish(message: Long, answer: String) {
+            id = message
+            // El mensaje ya existe: su botón pasa a detener la lectura.
+            if (started != null && audioJob === started) _view.update { it.copy(playing = it.playing?.copy(messageId = message)) }
+            read(answer, answer.length)
+            close()
+        }
+
+        fun close() { parts.close() }
     }
 
     // ---- Voz ----
@@ -145,11 +191,13 @@ class ChatController(
     private fun speak(text: String, id: Long?) {
         // Escuchar un mensaje no debe tirar lo que está pendiente de confirmar.
         if (_view.value.input == ChatInput.LISTENING || _view.value.input == ChatInput.UNDERSTANDING) return
-        audio {
-            _view.update { it.copy(playing = Playing(id), problem = null) }
-            val chosen = voice.voice() ?: throw PracticeException(Problem.PLAYBACK_FAILED, "Falta la voz en inglés. Instálala desde Ajustes de la app.")
-            tts.speak(text, chosen, voice.speed()) { range -> _view.update { v -> v.copy(playing = v.playing?.copy(spoken = range)) } }
-        }
+        audio { say(text) { range -> Playing(id, range) } }
+    }
+
+    private suspend fun say(text: String, playing: (IntRange?) -> Playing) {
+        _view.update { it.copy(playing = playing(null), problem = null) }
+        val chosen = voice.voice() ?: throw PracticeException(Problem.PLAYBACK_FAILED, "Falta la voz en inglés. Instálala desde Ajustes de la app.")
+        tts.speak(text, chosen, voice.speed()) { range -> _view.update { v -> if (v.playing == null) v else v.copy(playing = playing(range)) } }
     }
 
     private fun audio(block: suspend () -> Unit) {

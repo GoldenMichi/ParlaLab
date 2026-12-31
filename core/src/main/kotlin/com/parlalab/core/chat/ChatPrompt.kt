@@ -6,6 +6,9 @@ data class ChatMessage(val id: Long, val fromAi: Boolean, val text: String)
 interface ChatModel {
     /** [onText] recibe la respuesta acumulada y devuelve false para terminar ahí. */
     suspend fun complete(prompt: String, maxTokens: Int, onText: (String) -> Boolean): String
+
+    /** Lee [text] por adelantado, para que la siguiente respuesta empiece antes. */
+    suspend fun prepare(text: String) = Unit
 }
 
 /** Instrucciones y formato de la conversación (ChatML, el de la familia Qwen, sin la fase de razonamiento). */
@@ -25,28 +28,33 @@ object ChatPrompt {
 
     private const val AI_START = "<|im_start|>assistant\n<think>\n\n</think>\n\n"
 
-    fun instructions(topic: String): String = """
-        You are Alex, a friendly person having a relaxed chat in English with a learner of English. You are talking about: ${clean(topic)}.
-        Rules:
-        - Write one or two short sentences in simple, everyday English, then ask one easy question about the topic.
-        - React to what the learner just said. Never repeat a question you already asked.
-        - If the learner asks what a word means, explain it with easy words and an example.
-        - If the learner writes in Spanish or does not understand, say your last message again with easier English words.
-        - Always write in English. No lists, no emojis, no special formatting.
+    /**
+     * Comienzo común a todas las conversaciones. El tema va al final para poder calcular
+     * todo esto una sola vez, antes de saber de qué se hablará.
+     */
+    val START: String = """
+        <|im_start|>system
+        You are Alex, a friendly person chatting in English with a learner of English.
+        - Write one or two short sentences in simple, everyday English, then ask one easy question.
+        - React to what the learner just said. Never repeat a question.
+        - If the learner asks what a word means, explain it with easy words.
+        - Always write in English. No lists, no emojis.
+        Topic of the chat:
     """.trimIndent()
 
-    fun build(topic: String, messages: List<ChatMessage>): String = buildString {
-        append("<|im_start|>system\n").append(instructions(topic)).append("<|im_end|>\n")
+    /** Lo dicho hasta ahora. Cada turno empieza por el texto del anterior, así solo se calcula lo nuevo. */
+    fun history(topic: String, messages: List<ChatMessage>): String = buildString {
+        append(START).append(' ').append(clean(topic)).append("<|im_end|>\n")
         // La IA abre la conversación, pero el modelo espera que alguien le hable primero.
         append("<|im_start|>user\nHi Alex!<|im_end|>\n")
-        val kept = messages.drop(firstKept(messages))
-        kept.forEach { m ->
+        messages.drop(firstKept(messages)).forEach { m ->
             append(if (m.fromAi) AI_START else "<|im_start|>user\n").append(clean(m.text))
             if (!m.fromAi && lost.containsMatchIn(m.text)) append(SIMPLER)
             append("<|im_end|>\n")
         }
-        append(AI_START)
     }
+
+    fun build(topic: String, messages: List<ChatMessage>): String = history(topic, messages) + AI_START
 
     private fun firstKept(messages: List<ChatMessage>): Int {
         var from = 0
@@ -64,6 +72,9 @@ object ChatPrompt {
     }
 
     private val sentenceEnd = Regex("[.!?][\"”)]*\\s")
+
+    /** Hasta dónde hay oraciones terminadas en una respuesta que aún se está escribiendo. */
+    fun finishedLength(soFar: String): Int = sentenceEnd.findAll(soFar).lastOrNull()?.range?.last?.plus(1) ?: 0
 
     /** Quita adornos y, si se cortó por largo, la frase a medias. */
     fun tidy(answer: String): String {

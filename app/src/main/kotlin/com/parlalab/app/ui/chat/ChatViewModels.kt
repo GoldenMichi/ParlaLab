@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.parlalab.app.AppContainer
 import com.parlalab.app.chat.AiState
+import com.parlalab.app.chat.AiStatus
 import com.parlalab.app.chat.AiVariant
 import com.parlalab.app.chat.AnkiDeck
 import com.parlalab.app.chat.AnkiDroid
@@ -28,8 +29,19 @@ class ChatSetupViewModel(private val container: AppContainer) : ViewModel() {
     private val _ai = MutableStateFlow(container.ai.state())
     val ai: StateFlow<AiState> = _ai.asStateFlow()
 
+    init { container.ai.enter() }
+
+    /** Abre la IA mientras se elige el tema: al empezar, ya está lista. */
+    private fun warmUp() {
+        if (_ai.value.status == AiStatus.READY) viewModelScope.launch {
+            try { container.ai.chat() } catch (e: CancellationException) { throw e } catch (e: Exception) { /* Se avisará al conversar */ }
+        }
+    }
+
+    override fun onCleared() { container.appScope.launch { container.ai.leave() } }
+
     /** Al volver a la pantalla, por si se acaba de instalar la IA. */
-    fun refresh() { _ai.value = container.ai.state() }
+    fun refresh() { _ai.value = container.ai.state(); warmUp() }
 
     fun chooseAi(variant: AiVariant) { updateSettings { it.copy(aiVariant = variant) }; refresh() }
 

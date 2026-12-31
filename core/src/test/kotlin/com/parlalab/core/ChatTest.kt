@@ -19,6 +19,7 @@ class ChatTest {
         val answers = ArrayDeque<Any>()
         val heard = ArrayDeque<String>()
         val prompts = mutableListOf<String>()
+        val prepared = mutableListOf<String>()
         val spoken = mutableListOf<String>()
         val saved = mutableListOf<Pair<Boolean, String>>()
         var hangRecording = false
@@ -30,6 +31,7 @@ class ChatTest {
             scope, "travel", history,
             model = {
                 object : ChatModel {
+                    override suspend fun prepare(text: String) { prepared += text }
                     override suspend fun complete(prompt: String, maxTokens: Int, onText: (String) -> Boolean): String {
                         prompts += prompt
                         val answer = answers.removeFirst()
@@ -117,7 +119,27 @@ class ChatTest {
     @Test fun `en modo voz lee la respuesta`() = test {
         val w = World(this, read = true).apply { answers += "Hi! Do you travel?" }
         w.chat.start(); w.until("suena") { it.playing?.messageId == 1L }
-        assertEquals(listOf("Hi! Do you travel?"), w.spoken)
+        w.until("termina") { it.playing == null }
+        assertEquals(listOf("Hi!", "Do you travel?"), w.spoken)
+    }
+
+    @Test fun `empieza a leer antes de que la IA termine`() = test {
+        val w = World(this, read = true).apply { speakMs = 40; answers += "Hello there! " + "word ".repeat(60) + "end?" }
+        w.chat.start()
+        val early = w.until("suena mientras escribe") { it.playing != null }
+        assertNotNull("aún está escribiendo", early.answering); assertTrue(early.messages.isEmpty()); assertEquals(listOf("Hello there!"), w.spoken.toList())
+        val rest = w.until("segunda parte") { it.playing?.messageId == 1L && (it.playing?.spoken?.first ?: 0) > 0 }
+        assertEquals("resalta la posición en el mensaje entero", 13, rest.playing!!.spoken!!.first)
+        // El botón del mensaje lo calla
+        w.chat.play(1); w.until("calla") { it.playing == null }; delay(60); assertEquals(2, w.spoken.size)
+    }
+
+    @Test fun `al continuar una conversacion se adelanta la lectura`() = test {
+        val history = listOf(ChatMessage(1, true, "Hi?"), ChatMessage(2, false, "Hello"), ChatMessage(3, true, "Nice! Why?"))
+        val w = World(this, history); w.chat.start()
+        withTimeout(2_000) { while (w.prepared.isEmpty()) delay(1) }
+        assertTrue(ChatPrompt.build("travel", history + ChatMessage(4, false, "because")).startsWith(w.prepared.single()))
+        assertTrue(w.prepared.single().startsWith(ChatPrompt.START)); assertTrue(w.prompts.isEmpty())
     }
 
     @Test fun `cada turno continua el texto anterior`() {

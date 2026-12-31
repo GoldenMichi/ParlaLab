@@ -1,4 +1,4 @@
-/* chat_test MODELO BIBLIOTECA_CPU SISTEMA.txt FRASES.txt: conversa con un modelo dentro de un archivo mayor, como en el APK. */
+/* chat_test MODELO BIBLIOTECA_CPU INSTRUCCIONES TEMA.txt...: conversa con un modelo dentro de un archivo mayor, como en el APK. */
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -27,10 +27,20 @@ int main(int argc, char **argv) {
     if (engine == nullptr) { puts("NO ABRE"); return 1; }
     printf("abierto en %.1f s, progreso %.2f\n", now() - t, progress.load());
 
-    std::ifstream system_file(argv[3]), lines(argv[4]);
-    std::stringstream system;
-    system << system_file.rdbuf();
-    std::string prompt = "<|im_start|>system\n" + system.str() + "<|im_end|>\n", line;
+    std::stringstream start;
+    start << std::ifstream(argv[3]).rdbuf();
+    std::string first_part = start.str();
+    while (isspace((unsigned char)first_part.back())) first_part.pop_back();
+    t = now();
+    if (!engine->prepare(first_part, 4, true)) return 1;
+    printf("instrucciones leídas en %.2f s\n", now() - t);
+
+    for (int file = 4; file < argc; file++) {
+    std::ifstream lines(argv[file]);
+    std::string line;
+    std::getline(lines, line);
+    printf("--- %s\n", line.c_str());
+    std::string prompt = first_part + " " + line + "<|im_end|>\n";
     while (std::getline(lines, line)) {
         prompt += "<|im_start|>user\n" + line + "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n";
         std::string answer;
@@ -48,6 +58,7 @@ int main(int argc, char **argv) {
         printf("YO: %s\nIA: %s  [%s, 1.a palabra %.2f s, total %.2f s, %d tokens]\n", line.c_str(), answer.c_str(), ok ? "ok" : "FALLO", first, now() - t, steps);
         if (!ok) return 1;
         prompt += answer + "<|im_end|>\n";
+    }
     }
     delete engine;
     unlink(packed.c_str());

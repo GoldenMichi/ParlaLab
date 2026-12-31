@@ -43,6 +43,7 @@ fun AiPicker(state: AiState, chosen: AiVariant?, onChoose: (AiVariant) -> Unit) 
     } else if (selected == AiVariant.FULL && !state.suggestsFull) {
         Hint("Tu teléfono tiene menos de 6 GB de memoria: la completa puede ir lenta o cerrarse.")
     }
+    state.speed?.let { Hint("Última respuesta: empezó en %.1f s y escribió unas %.0f palabras por segundo (%d hilos, %s).".format(it.firstMs / 1000f, it.pieces * .75f, it.threads, it.variant)) }
     if (state.installed.size > 1) Hint("Para liberar espacio, desinstala la que no uses desde los ajustes de Android.")
 }
 

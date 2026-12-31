@@ -50,6 +50,15 @@ JNIEXPORT jbyteArray JNICALL NAME(generate)(JNIEnv *env, jobject self, jlong han
     return ok ? bytes_of(env, answer) : nullptr;
 }
 
+JNIEXPORT jboolean JNICALL NAME(prepare)(JNIEnv *env, jobject, jlong handle, jbyteArray prompt, jint threads, jboolean keep)
+{
+    std::string text((size_t)env->GetArrayLength(prompt), '\0');
+    env->GetByteArrayRegion(prompt, 0, (jsize)text.size(), reinterpret_cast<jbyte *>(&text[0]));
+    return reinterpret_cast<ChatEngine *>((intptr_t)handle)->prepare(text, threads, keep);
+}
+
+JNIEXPORT jstring JNICALL NAME(backend)(JNIEnv *env, jobject) { return env->NewStringUTF(ChatEngine::backend_name.c_str()); }
+
 JNIEXPORT void JNICALL NAME(cancel)(JNIEnv *, jobject, jlong handle) { reinterpret_cast<ChatEngine *>((intptr_t)handle)->cancelled = true; }
 
 JNIEXPORT void JNICALL NAME(close)(JNIEnv *, jobject, jlong handle) { delete reinterpret_cast<ChatEngine *>((intptr_t)handle); }

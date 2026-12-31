@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <vector>
 
 struct llama_context;
 struct llama_model;
@@ -23,11 +24,19 @@ public:
      */
     bool generate(const std::string &prompt, int max_tokens, int threads, std::string &out, const std::function<bool(const std::string &)> &on_text);
 
+    /** Lee [text] por adelantado, para que la respuesta empiece antes. Con [keep] se guarda como punto de partida de las conversaciones. */
+    bool prepare(const std::string &text, int threads, bool keep);
+
     std::atomic<bool> cancelled{false};
+    /** Biblioteca de cálculo que admitió este procesador. */
+    static std::string backend_name;
 
 private:
     ChatEngine() = default;
     void forget();
+    void rewind(const std::string &prompt);
+    bool process(int32_t *tokens, int count);
+    bool read(const std::string &prompt, int reserve);
 
     llama_model *model = nullptr;
     llama_context *context = nullptr;
@@ -35,4 +44,8 @@ private:
     /** Texto que ya está en la memoria del modelo, y cuántos tokens ocupa. */
     std::string seen;
     int used = 0;
+    /** Las instrucciones comunes a todas las conversaciones, ya calculadas. */
+    std::string start;
+    std::vector<uint8_t> start_state;
+    int start_used = 0;
 };

@@ -56,6 +56,9 @@ endif ()
 
 # ---- Conversación con la IA (llama.cpp) ----
 if (ANDROID_ABI STREQUAL "arm64-v8a" OR ANDROID_ABI STREQUAL "x86_64" OR NOT ANDROID)
+    # Gradle compila el APK de depuración con -O0, y así la IA va unas 20 veces más lenta.
+    # Esta opción se añade después de la de Gradle, y gana la última.
+    add_compile_options(-O3 -DNDEBUG)
     # Los teléfonos nuevos usan páginas de memoria de 16 KB
     if (ANDROID)
         add_link_options(-Wl,-z,max-page-size=16384)
