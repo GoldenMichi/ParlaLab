@@ -20,8 +20,7 @@ import com.parlalab.app.chat.AiStatus
 import com.parlalab.app.chat.AiVariant
 import com.parlalab.app.ui.common.*
 import com.parlalab.app.ui.setup.audioOptions
-
-private val SUGGESTIONS = listOf("Viajes", "Comida", "Mi trabajo", "Entrevista laboral", "Películas y series", "Deportes", "Mi ciudad")
+import com.parlalab.core.chat.ChatPrompt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -56,7 +55,7 @@ fun ChatSetupScreen(model: ChatSetupViewModel, onBack: () -> Unit, onOpen: (Long
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SUGGESTIONS.forEach { option -> FilterChip(selected = topic == option, onClick = { topic = option }, label = { Text(option) }) }
+                        ChatPrompt.suggestions.keys.forEach { option -> FilterChip(selected = topic == option, onClick = { topic = option }, label = { Text(option) }) }
                     }
                 }
             }

@@ -28,6 +28,12 @@ object ChatPrompt {
 
     private const val AI_START = "<|im_start|>assistant\n<think>\n\n</think>\n\n"
 
+    /** Temas que propone la app y cómo se los presenta a la IA: en inglés los entiende mejor. */
+    val suggestions = linkedMapOf(
+        "Viajes" to "travel", "Comida" to "food", "Mi trabajo" to "my job", "Entrevista laboral" to "a job interview for me", "Películas y series" to "movies and TV series",
+        "Deportes" to "sports", "Mi ciudad" to "my city"
+    )
+
     /**
      * Comienzo común a todas las conversaciones. El tema va al final para poder calcular
      * todo esto una sola vez, antes de saber de qué se hablará.
@@ -44,9 +50,10 @@ object ChatPrompt {
 
     /** Lo dicho hasta ahora. Cada turno empieza por el texto del anterior, así solo se calcula lo nuevo. */
     fun history(topic: String, messages: List<ChatMessage>): String = buildString {
-        append(START).append(' ').append(clean(topic)).append("<|im_end|>\n")
+        val subject = suggestions[topic] ?: clean(topic)
+        append(START).append(' ').append(subject).append("<|im_end|>\n")
         // La IA abre la conversación, pero el modelo espera que alguien le hable primero.
-        append("<|im_start|>user\nHi Alex! Let's talk about ").append(clean(topic)).append(".<|im_end|>\n")
+        append("<|im_start|>user\nHi Alex! Ask me one easy question in English about this topic: ").append(subject).append("<|im_end|>\n")
         messages.drop(firstKept(messages)).forEach { m ->
             append(if (m.fromAi) AI_START else "<|im_start|>user\n").append(if (!m.fromAi && lost.containsMatchIn(m.text)) SIMPLER else clean(m.text))
             append("<|im_end|>\n")
