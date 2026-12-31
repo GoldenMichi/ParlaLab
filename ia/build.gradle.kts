@@ -5,7 +5,7 @@ plugins { alias(libs.plugins.android.application) }
 
 /**
  * APK de datos con la IA de conversación, el traductor y el diccionario. Va aparte para que
- * actualizar ParlaLab no obligue a descargar todo esto otra vez. Las dos variantes pueden estar instaladas a la vez.
+ * actualizar ParlaLab no obligue a descargar todo esto otra vez. Cada variante es una app distinta: instalar una nunca reemplaza a la otra.
  */
 android {
     namespace = "com.parlalab.ia"
@@ -30,11 +30,13 @@ android {
     productFlavors {
         create("completa") {
             dimension = "tamano"
+            applicationIdSuffix = ".completa"
             manifestPlaceholders["nombre"] = "ParlaLab IA completa"
         }
         create("ligera") {
             dimension = "tamano"
-            applicationIdSuffix = ".ligera"
+            // -PpaqueteAntiguo imita la IA de la versión 1.3, cuando las dos compartían nombre (para las pruebas)
+            if (!providers.gradleProperty("paqueteAntiguo").isPresent) applicationIdSuffix = ".ligera"
             manifestPlaceholders["nombre"] = "ParlaLab IA ligera"
         }
     }

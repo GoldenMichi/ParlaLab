@@ -32,6 +32,11 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Compilar antes de abrir el emulador
         run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :ia:assembleDebug
+      - name: La IA de la versión 1.3, para probar que convive con la nueva
+        run: |
+          mkdir nuevas && cp ia/build/outputs/apk/*/debug/*.apk nuevas/
+          ./gradlew :ia:assembleLigeraDebug -PpaqueteAntiguo
+          cp ia/build/outputs/apk/ligera/debug/ia-ligera-debug.apk nuevas/ia-antigua.apk
       - name: AnkiDroid, para probar que las tarjetas llegan
         env:
           GH_TOKEN: ${{ github.token }}

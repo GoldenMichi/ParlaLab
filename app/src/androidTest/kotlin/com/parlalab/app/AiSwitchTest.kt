@@ -24,6 +24,17 @@ class AiSwitchTest {
     private val app = instrumentation.targetContext
     private fun log(text: String) = Log.i("ParlaTest", text)
 
+    @Test fun newOnesLiveTogether() {
+        val container = AppContainer(app)
+        for (variant in AiVariant.entries) {
+            container.settings.update { it.copy(aiVariant = variant) }
+            val state = container.ai.state()
+            assertEquals(AiVariant.entries.toSet(), state.installed)
+            assertEquals(variant, state.active)
+        }
+        container.settings.update { it.copy(aiVariant = null) }
+    }
+
     @Test fun switchesBetweenBoth() {
         val container = AppContainer(app)
         container.settings.update { it.copy(aiVariant = null) }

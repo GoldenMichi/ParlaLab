@@ -30,7 +30,8 @@ enum class AiStatus { READY, MISSING, UNSUPPORTED }
 
 /** La completa conversa mejor; la ligera necesita menos memoria y responde antes. */
 enum class AiVariant(file: String) {
-    FULL("ParlaLab-IA.apk"), LIGHT("ParlaLab-IA-ligera.apk");
+    // Nombres distintos de los de antes: un archivo viejo guardado en Descargas podía reemplazar a la otra IA.
+    FULL("ParlaLab-IA-completa-v2.apk"), LIGHT("ParlaLab-IA-ligera-v2.apk");
 
     val url = "https://github.com/GoldenMichi/ParlaLab/releases/download/ia/$file"
 }
@@ -38,9 +39,6 @@ enum class AiVariant(file: String) {
 /** [active] es la que se usa ahora: la elegida si está instalada o, si no, la que haya. */
 class AiState(val status: AiStatus, private val packages: Map<AiVariant, String>, val active: AiVariant?, val suggestsFull: Boolean, val speed: AiSpeed?) {
     val installed: Set<AiVariant> get() = packages.keys
-
-    /** La IA ligera de la versión 1.3 llevaba el nombre de la completa, así que instalar la completa la reemplaza. */
-    fun installReplaces(variant: AiVariant): Boolean = variant == AiVariant.FULL && packages[AiVariant.LIGHT] == LocalAi.PACKAGE
 }
 
 /** Qué significa un texto seleccionado. [phrase] es la oración donde aparece y [phraseMeaning], su traducción. */
@@ -172,10 +170,10 @@ class LocalAi(private val context: Context, private val chosen: () -> AiVariant?
 
     // ---- Archivos del APK de la IA ----
 
-    /** Paquete de cada IA instalada. Se distinguen por el tamaño del modelo: antes las dos usaban el mismo nombre. */
+    /** Paquete de cada IA instalada. Se distinguen por el tamaño del modelo: en el paquete antiguo puede estar cualquiera de las dos. */
     private fun installed(): Map<AiVariant, String> {
         val found = LinkedHashMap<AiVariant, String>()
-        for (name in listOf(PACKAGE, LIGHT_PACKAGE)) try {
+        for (name in PACKAGES) try {
             val length = (assets(name) ?: continue).openFd(MODEL).use { it.length }
             found.putIfAbsent(if (length > 900_000_000L) AiVariant.FULL else AiVariant.LIGHT, name)
         } catch (e: IOException) {
@@ -211,8 +209,8 @@ class LocalAi(private val context: Context, private val chosen: () -> AiVariant?
     }
 
     companion object {
-        const val PACKAGE = "com.parlalab.ia"
-        const val LIGHT_PACKAGE = "com.parlalab.ia.ligera"
+        /** El último es el antiguo, que compartían las dos IA. Se sigue aceptando para no descargar otra vez la que ya está. */
+        private val PACKAGES = listOf("com.parlalab.ia.completa", "com.parlalab.ia.ligera", "com.parlalab.ia")
         private const val MODEL = "chat/model.bin"
     }
 }

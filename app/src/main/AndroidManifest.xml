@@ -15,6 +15,7 @@
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
         <package android:name="com.parlalab.ia" />
+        <package android:name="com.parlalab.ia.completa" />
         <package android:name="com.parlalab.ia.ligera" />
         <package android:name="com.ichi2.anki" />
     </queries>
