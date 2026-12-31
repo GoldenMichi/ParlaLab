@@ -14,6 +14,7 @@ struct WhisperEngine {
 
     /** Texto oído; vacío si no hay voz. false si falló o se canceló. */
     bool transcribe(const std::vector<float> &pcm, int threads, std::string &text);
+    bool run(const std::vector<float> &pcm, int threads, int margin, std::string &text);
     ~WhisperEngine();
 };
 

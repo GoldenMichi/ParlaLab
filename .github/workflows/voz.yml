@@ -1,0 +1,22 @@
+name: Reconocimiento de prueba
+on:
+  push:
+    paths: ["app/src/main/cpp/whisper_*", "tools/voz/**", ".github/workflows/voz.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Voces humanas con silencios, pausas y ruido, como en un teléfono
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cmake -S app/src/main/cpp -B /tmp/b -DCMAKE_BUILD_TYPE=Release > /dev/null
+          cmake --build /tmp/b -j4 --target whisper_test > /tmp/c.log 2>&1 || (grep -E "error|undefined" /tmp/c.log | head -20; exit 1)
+          pip install -q datasets soundfile numpy
+          curl -sLf -o /tmp/m.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en-q8_0.bin
+      - run: python3 tools/voz/medir.py /tmp/b/whisper_test /tmp/m.bin
