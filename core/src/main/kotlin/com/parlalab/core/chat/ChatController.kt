@@ -48,7 +48,7 @@ class ChatVoice(val voice: suspend () -> Voice?, val speed: () -> Speed)
  * [save] guarda cada mensaje y devuelve su identificador.
  */
 class ChatController(
-    private val scope: CoroutineScope, private val topic: String, history: List<ChatMessage>, private val model: suspend () -> ChatModel,
+    private val scope: CoroutineScope, private val topic: String, private val tense: Tense?, history: List<ChatMessage>, private val model: suspend () -> ChatModel,
     private val recorder: VoiceRecorder, private val stt: SpeechToTextEngine, private val tts: TextToSpeechEngine, private val voice: ChatVoice,
     /** Leer en voz alta cada respuesta mientras se escribe. */
     private val readAnswers: () -> Boolean, private val save: suspend (fromAi: Boolean, text: String) -> Long
@@ -97,13 +97,10 @@ class ChatController(
     private suspend fun respond() {
         val reader = if (readAnswers()) AnswerReader() else null
         val answer = try {
-            val raw = model().complete(ChatPrompt.build(topic, _view.value.messages), ChatPrompt.MAX_TOKENS) { soFar ->
-                val text = soFar.trimStart()
+            ChatWriter.write(model(), topic, tense, _view.value.messages) { text ->
                 _view.update { it.copy(answering = text) }
                 reader?.read(text, ChatPrompt.finishedLength(text))
-                !ChatPrompt.isComplete(soFar)
             }
-            ChatPrompt.tidy(raw)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

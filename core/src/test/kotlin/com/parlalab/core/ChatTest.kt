@@ -15,7 +15,7 @@ import java.nio.ByteOrder
 
 class ChatTest {
 
-    private class World(scope: CoroutineScope, history: List<ChatMessage> = emptyList(), read: Boolean = false) {
+    private class World(scope: CoroutineScope, history: List<ChatMessage> = emptyList(), read: Boolean = false, tense: Tense? = null) {
         val answers = ArrayDeque<Any>()
         val heard = ArrayDeque<String>()
         val prompts = mutableListOf<String>()
@@ -28,7 +28,7 @@ class ChatTest {
         var speaking = false
 
         val chat = ChatController(
-            scope, "travel", history,
+            scope, "travel", tense, history,
             model = {
                 object : ChatModel {
                     override suspend fun prepare(text: String) { prepared += text }
@@ -37,7 +37,7 @@ class ChatTest {
                         val answer = answers.removeFirst()
                         if (answer is Exception) throw answer
                         var soFar = ""
-                        for (piece in Regex("\\S+\\s*").findAll(answer as String)) { soFar += piece.value; delay(1); if (!onText(soFar)) break }
+                        for (piece in Regex("\\s*\\S+\\s*").findAll(answer as String)) { soFar += piece.value; delay(1); if (!onText(soFar)) break }
                         return soFar
                     }
                 }
@@ -219,5 +219,59 @@ class ChatTest {
         val bases = { w: String -> if (w == "looking") setOf("look", "looking") else if (w == "jobs") setOf("job") else setOf(w) }
         assertTrue("look forward to" in Bilingual.lookups("Looking forward to", bases)); assertEquals(listOf("jobs.".trimEnd('.'), "job"), Bilingual.lookups(" jobs. ", bases))
         assertTrue("una oración no se busca", Bilingual.lookups("How long have you been studying engineering", bases).isEmpty())
+    }
+
+    @Test fun `la pregunta va en el tiempo elegido`() = test {
+        val w = World(this, tense = Tense.PAST_PERFECT, read = true).apply {
+            answers.addAll(listOf("Hello there! What is your name?", " done before your trip?", "Did you like it?", " been eating all day?", " visited Peru?"))
+        }
+        w.chat.start()
+        val v = w.until("saludo") { it.messages.size == 1 && it.playing == null }
+        assertEquals("Hello there! What had you already done before your trip?", v.messages[0].text)
+        assertEquals(listOf("Hello there!", "What had you already done before your trip?"), w.spoken)
+        // Si la IA solo pregunta, sobra: la pregunta la empieza la app. Y si se sale del tiempo, se prueba con otra
+        w.chat.send("I had packed."); assertEquals("How many times had you visited Peru?", w.until("respuesta") { it.messages.size == 3 }.messages[2].text)
+    }
+
+    @Test fun `si la IA nunca termina bien la pregunta se usa el ejemplo`() = test {
+        val w = World(this, tense = Tense.FUTURE_CONTINUOUS).apply { answers.addAll(listOf("Nice.", " a teacher?", " going to eat?", " ")) }
+        w.chat.start(); assertEquals("Nice. " + Tense.FUTURE_CONTINUOUS.example, w.until("saludo") { it.messages.size == 1 }.messages[0].text)
+    }
+
+    @Test fun `los doce tiempos`() {
+        assertEquals(12, Tense.entries.size)
+        for (t in Tense.entries) { assertTrue(t.name, t.openers.size >= 4); assertTrue(t.example.endsWith("?")) }
+        assertTrue(Tense.PRESENT_PERFECT.accepts("Have you ever", " been to Lima?")); assertFalse(Tense.PRESENT_PERFECT.accepts("Have you ever", " been waiting here?"))
+        assertFalse(Tense.FUTURE_SIMPLE.accepts("What will you", " be eating?")); assertTrue(Tense.FUTURE_SIMPLE.accepts("What will you", " have for lunch?"))
+        assertFalse(Tense.PAST_CONTINUOUS.accepts("Were you", " happy this morning?")); assertTrue(Tense.PAST_CONTINUOUS.accepts("Were you", " still working?"))
+        assertFalse("«What did you» + «r friend»", Tense.PAST_SIMPLE.accepts("What did you", "r friend do?"))
+    }
+
+    @Test fun `oraciones para traducir`() {
+        assertEquals(listOf("Hi! ".trim(), "Mr. Smith went home.", "Why?"), sentencesOf("Hi! Mr. Smith went home.\nWhy?"))
+        assertEquals(listOf("no period"), sentencesOf(" no period ")); assertTrue(sentencesOf("  ").isEmpty())
+    }
+
+    @Test fun `lista de palabras`() {
+        assertEquals(listOf("deadline", "pour", "look forward to", "self-made", "don't"), WordList.parse("1. deadline - plazo\n• to pour: verter\nlook forward to\n self-made (adj), Deadline;don’t\n\n--"))
+        assertEquals("todo seguido se separa por espacios", 6, WordList.parse("house car dog cat bird fish").size)
+        WordList.ready.forEach { (title, words) -> assertEquals(title, words, WordList.parse(words.joinToString("\n"))) }
+    }
+
+    @Test fun `la oracion tiene que usar la palabra`() = runBlocking {
+        val forms = mapOf("ran" to "run", "gets" to "get", "went" to "go", "dogs" to "dog", "pours" to "pour")
+        val replies = ArrayDeque<String>(); val prompts = mutableListOf<String>()
+        val writer = SentenceWriter({ object : ChatModel {
+            override suspend fun complete(prompt: String, maxTokens: Int, onText: (String) -> Boolean): String { prompts += prompt; return replies.removeFirst() }
+        } }) { setOfNotNull(it, forms[it]) }
+        assertTrue(writer.isGood("The store ran out of milk.", "run out of")); assertTrue(writer.isGood("He gets along very well with her.", "get along with"))
+        assertFalse(writer.isGood("I like the outside of my house.", "run out of")); assertFalse(writer.isGood("I finish at 5 every day.", "finish")); assertFalse(writer.isGood("I run.", "run"))
+        assertTrue(writer.isGood("Can I ask your sister out?", "ask someone out"))
+        replies.addAll(listOf("I have a cat now.", "\"She pours milk into the cup.\" Nice."))
+        assertEquals("She pours milk into the cup.", writer.write("pour", emptyList())); assertEquals(prompts[0], prompts[1])
+        replies.addAll(List(4) { "I have a big dog." } + " is a small city in Peru.")
+        assertEquals("Moquegua is a small city in Peru.", writer.write("Moquegua", listOf("pour" to "She pours milk into the cup.")))
+        assertTrue(prompts.last().endsWith("</think>\n\nMoquegua")); assertTrue("cada palabra continúa el texto anterior", prompts.last().startsWith(prompts[0] + "She pours milk into the cup."))
+        replies.addAll(List(5) { "No." }); assertTrue(runCatching { writer.write("dog", emptyList()) }.isFailure)
     }
 }

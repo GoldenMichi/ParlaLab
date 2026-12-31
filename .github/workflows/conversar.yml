@@ -1,7 +1,7 @@
 name: Conversación de prueba
 on:
   push:
-    paths: ["app/src/main/cpp/chat_*", "app/src/main/cpp/llama/**", "tools/chat/**", ".github/workflows/conversar.yml"]
+    paths: ["core/src/main/kotlin/com/parlalab/core/chat/**", "app/src/main/cpp/chat_*", "app/src/main/cpp/llama/**", "tools/chat/**", ".github/workflows/conversar.yml"]
   workflow_dispatch:
 
 permissions:
@@ -18,12 +18,17 @@ jobs:
         run: |
           cmake -S app/src/main/cpp -B /tmp/b -DCMAKE_BUILD_TYPE=Release > /dev/null
           cmake --build /tmp/b -j4 --target chat_test ggml-cpu-armv8.2_2 > /tmp/c.log 2>&1 || (tail -30 /tmp/c.log; exit 1)
+      - name: Compilar la conversación de la app
+        run: |
+          curl -sLf -o /tmp/k.zip https://github.com/JetBrains/kotlin/releases/download/v2.0.21/kotlin-compiler-2.0.21.zip && unzip -q /tmp/k.zip -d /tmp
+          curl -sLf -o /tmp/coroutines.jar https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.9.0/kotlinx-coroutines-core-jvm-1.9.0.jar
+          /tmp/kotlinc/bin/kotlinc -nowarn -cp /tmp/coroutines.jar -d /tmp/medir.jar core/src/main/kotlin tools/chat/Medir.kt
       - name: Conversación de prueba
         run: |
           url() { grep -oE 'huggingFace/unsloth/Qwen3.5-'$1'[^"]+' ia/build.gradle.kts | sed 's|huggingFace|https://huggingface.co|'; }
           export LD_LIBRARY_PATH=/tmp/b/bin:/tmp/b/llama/src:/tmp/b/llama/ggml/src
           for m in 0.8B 2B; do
             echo "=== Qwen3.5 $m"; curl -sLf -o /tmp/m.gguf "$(url $m)"
-            /tmp/b/chat_test /tmp/m.gguf $(find /tmp/b -name 'libggml-cpu-armv8.2_2.so' | head -1) tools/chat/instrucciones.md tools/chat/*.txt tools/chat/tiempos/*.txt
-            /tmp/b/chat_test /tmp/m.gguf $(find /tmp/b -name 'libggml-cpu-armv8.2_2.so' | head -1) tools/chat/oraciones/instrucciones.md tools/chat/oraciones/*.txt
+            /tmp/b/chat_test /tmp/m.gguf $(find /tmp/b -name 'libggml-cpu-armv8.2_2.so' | head -1) tools/chat/instrucciones.md tools/chat/*.txt
+            /tmp/kotlinc/bin/kotlin -cp /tmp/medir.jar:/tmp/coroutines.jar com.parlalab.core.chat.MedirKt /tmp/b/chat_test /tmp/m.gguf $(find /tmp/b -name 'libggml-cpu-armv8.2_2.so' | head -1) --servir
           done

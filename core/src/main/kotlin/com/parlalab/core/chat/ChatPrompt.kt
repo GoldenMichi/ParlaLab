@@ -26,7 +26,7 @@ object ChatPrompt {
         RegexOption.IGNORE_CASE
     )
 
-    private const val AI_START = "<|im_start|>assistant\n<think>\n\n</think>\n\n"
+    internal const val AI_START = "<|im_start|>assistant\n<think>\n\n</think>\n\n"
 
     /** Temas que propone la app y cómo se los presenta a la IA: en inglés los entiende mejor. */
     val suggestions = linkedMapOf(
@@ -69,7 +69,7 @@ object ChatPrompt {
     }
 
     /** Un mensaje no puede contener las marcas que separan los turnos. */
-    private fun clean(text: String) = text.replace("<|", "< |").trim()
+    internal fun clean(text: String) = text.replace("<|", "< |").trim()
 
     /** Un turno breve: termina en la primera pregunta, al cambiar de párrafo o tras cuatro oraciones. */
     fun isComplete(soFar: String): Boolean {
@@ -90,6 +90,9 @@ object ChatPrompt {
         return if (end > 0) text.substring(0, end + 1) else text
     }
 }
+
+/** Oraciones de un texto, para traducirlas una por una. */
+fun sentencesOf(text: String): List<String> = text.split(Regex("(?<=[.!?])(?<!\\b(Mr|Ms|Dr|Mrs)\\.)\\s+|\\n+")).map { it.trim() }.filter { it.isNotEmpty() }
 
 /** Frase de [text] donde está [selection]; la propia selección si no se encuentra. */
 fun sentenceAround(text: String, selection: String): String {
