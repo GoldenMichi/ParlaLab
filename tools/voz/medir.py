@@ -47,8 +47,7 @@ def loops(w):
             best = max(best, t)
     return best
 refs = {n: t for n, _, t in clips}
-variants = {'actual': {}, 'recorta': {'RECORTA': '1'}, 'recorta+margen128': {'RECORTA': '1', 'MARGEN': '128'}, 'recorta+margen256': {'RECORTA': '1', 'MARGEN': '256'},
-            'recorta+reintento': {'RECORTA': '1', 'REPITE': '1'}, 'ventana completa': {'MARGEN': '1500'}}
+variants = {'final': {}, 'final, umbral 35': {'UMBRAL': '35'}, 'sin recorte': {'RECORTA': '0'}, 'margen 384': {'MARGEN': '384'}}
 for v, env in variants.items():
     files = sorted(glob.glob('/tmp/w/*.wav'))
     r = subprocess.run([sys.argv[1], sys.argv[2], *files], capture_output=True, text=True, env={**os.environ, **env})

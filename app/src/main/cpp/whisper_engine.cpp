@@ -28,7 +28,7 @@ static int window_for(size_t samples, int margin)
 
 static int option(const char *name, int normal) { const char *v = getenv(name); return v ? atoi(v) : normal; }
 
-/* Quita el silencio de los extremos: deja 0.3 s antes y 0.5 s después de la voz. */
+/* Quita el silencio de los extremos: deja medio segundo a cada lado de la voz. */
 static std::vector<float> speech_only(const std::vector<float> &pcm)
 {
     const size_t frame = WHISPER_SAMPLE_RATE / 50;
@@ -43,18 +43,18 @@ static std::vector<float> speech_only(const std::vector<float> &pcm)
     std::sort(sorted.begin(), sorted.end());
     const float quiet = sorted[sorted.size() / 20], loud = sorted[sorted.size() * 97 / 100];
     if (loud - quiet < 12) return pcm; // Sin diferencia clara entre voz y fondo
-    const float threshold = std::max(quiet + (loud - quiet) * 0.35f, loud - 35);
+    const float threshold = std::max(quiet + (loud - quiet) * (option("UMBRAL", 25) / 100.0f), loud - 35);
     int first = -1, last = -1;
     for (int i = 0; i + 2 < (int)level.size(); i++) {
         if (level[i] > threshold && level[i + 1] > threshold && level[i + 2] > threshold) { if (first < 0) first = i; last = i + 2; }
     }
     if (first < 0) return pcm;
-    const size_t from = (size_t)std::max(0, first - 15) * frame, to = std::min(pcm.size(), (size_t)(last + 25) * frame);
+    const size_t from = (size_t)std::max(0, first - 25) * frame, to = std::min(pcm.size(), (size_t)(last + 25) * frame);
     return std::vector<float>(pcm.begin() + from, pcm.begin() + to);
 }
 
-/* Veces que se repite seguida una misma serie de 2 palabras o más; 1 si no hay repetición. */
-static int repeats(const std::string &text)
+/* Whisper en bucle: dos veces seguidas la misma serie de palabras, o cuatro la misma palabra. */
+static bool loops(const std::string &text)
 {
     std::vector<std::string> w;
     std::string word;
@@ -62,20 +62,19 @@ static int repeats(const std::string &text)
         if (isalnum((unsigned char)c) || c == '\'') word += (char)tolower((unsigned char)c);
         else if (!word.empty()) { w.push_back(word); word.clear(); }
     }
-    int most = 1;
-    for (size_t n = 2; n <= w.size() / 2; n++) for (size_t at = 0; at + 2 * n <= w.size(); at++) {
+    for (size_t n = 1; n <= w.size() / 2; n++) for (size_t at = 0; at + 2 * n <= w.size(); at++) {
         int times = 1;
         while (at + (times + 1) * n <= w.size() && std::equal(w.begin() + at, w.begin() + at + n, w.begin() + at + times * n)) times++;
-        most = std::max(most, times);
+        if (times >= (n == 1 ? 4 : 2)) return true;
     }
-    return most;
+    return false;
 }
 
 bool WhisperEngine::transcribe(const std::vector<float> &pcm, int threads, std::string &text)
 {
-    const std::vector<float> audio = option("RECORTA", 0) ? speech_only(pcm) : pcm;
-    if (!run(audio, threads, option("MARGEN", 64), text)) return false;
-    if (option("REPITE", 0) && repeats(text) > 1) { fprintf(stderr, "  bucle: %s\n", text.c_str()); return run(audio, threads, 1500, text); }
+    const std::vector<float> audio = option("RECORTA", 1) ? speech_only(pcm) : pcm;
+    if (!run(audio, threads, option("MARGEN", 256), text)) return false;
+    if (loops(text)) { fprintf(stderr, "  bucle: %s\n", text.c_str()); return run(audio, threads, 1500, text); }
     return true;
 }
 
