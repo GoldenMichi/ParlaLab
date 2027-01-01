@@ -84,15 +84,16 @@ internal val qaEdges: Map<QaState, Set<QaState>> = run {
 internal val quickEdges: Map<QuickState, Set<QuickState>> = run {
     val restart = setOf(QuickState.WRITE_SENTENCE, QuickState.PRESENT_SENTENCE, QuickState.WAIT_FOR_USER)
     // Una grabación pendiente se puede volver a leer desde cualquiera de estos estados
-    val again = restart + QuickState.TRANSCRIBE + QuickState.CONFIRM_ANSWER
+    val again = restart + QuickState.TRANSCRIBE
     mapOf(
         QuickState.LOAD_WORDS to setOf(QuickState.WRITE_SENTENCE),
         QuickState.WRITE_SENTENCE to restart,
         QuickState.PRESENT_SENTENCE to restart,
         QuickState.WAIT_FOR_USER to restart + QuickState.RECORD_AUDIO + QuickState.CONFIRM_ANSWER,
         QuickState.RECORD_AUDIO to restart + QuickState.TRANSCRIBE,
-        QuickState.TRANSCRIBE to again,
-        QuickState.CONFIRM_ANSWER to again + QuickState.EVALUATE,
+        QuickState.TRANSCRIBE to again + QuickState.EVALUATE,
+        // Solo si la respuesta se escribió
+        QuickState.CONFIRM_ANSWER to restart + QuickState.EVALUATE,
         QuickState.EVALUATE to again + QuickState.ACCEPT_OR_RETRY,
         QuickState.ACCEPT_OR_RETRY to restart + QuickState.NEXT_WORD,
         QuickState.NEXT_WORD to setOf(QuickState.WRITE_SENTENCE, QuickState.PRESENT_SENTENCE, QuickState.WAIT_FOR_USER, QuickState.FINISH),

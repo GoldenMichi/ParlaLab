@@ -68,26 +68,20 @@ class ChatTest {
 
     private fun test(block: suspend CoroutineScope.() -> Unit) = runBlocking { coroutineScope { block(); coroutineContext.cancelChildren() } }
 
-    @Test fun `lo dicho no se envia hasta confirmarlo`() = test {
+    @Test fun `lo dicho se envia al terminar de hablar`() = test {
         val w = World(this).apply { answers.addAll(listOf("Hello! Where do you like to go?", "Great! Did you like it?")); heard += "I love Cusco" }
         w.chat.start()
         assertEquals("Hello! Where do you like to go?", w.until("saludo") { it.messages.size == 1 && it.answering == null }.messages[0].text)
         w.chat.listen()
-        val v = w.until("confirmar") { it.input == ChatInput.CONFIRMING }
-        assertEquals("I love Cusco", v.heard); assertEquals(1, v.messages.size); assertEquals(1, w.prompts.size)
-        w.chat.edit("I love Cuzco."); w.chat.confirm()
         val end = w.until("respuesta") { it.messages.size == 3 }
-        assertEquals(listOf("I love Cuzco.", "Great! Did you like it?"), end.messages.drop(1).map { it.text })
+        assertEquals(listOf("I love Cusco", "Great! Did you like it?"), end.messages.drop(1).map { it.text })
         assertEquals(listOf(true, false, true), w.saved.map { it.first })
         assertEquals(ChatInput.READY, end.input)
     }
 
-    @Test fun `descartar lo grabado no envia nada`() = test {
-        val w = World(this, listOf(ChatMessage(1, true, "Hi?"))).apply { heard.addAll(listOf("wrong", "")) }
+    @Test fun `cancelar o no entender no envia nada`() = test {
+        val w = World(this, listOf(ChatMessage(1, true, "Hi?"))).apply { heard += "" }
         w.chat.start()
-        w.chat.listen(); w.until("confirmar") { it.input == ChatInput.CONFIRMING }
-        w.chat.discard()
-        assertEquals("", w.until("listo") { it.input == ChatInput.READY }.heard)
         w.chat.listen(); assertEquals(Problem.NOT_UNDERSTOOD, w.until("sin voz") { it.problem != null }.problem)
         w.hangRecording = true
         w.chat.listen(); w.until("graba") { it.input == ChatInput.LISTENING && w.recording }
@@ -96,12 +90,12 @@ class ChatTest {
     }
 
     @Test fun `reproducir y grabar nunca coinciden`() = test {
-        val w = World(this, listOf(ChatMessage(1, true, "Hi there?"), ChatMessage(2, false, "Hello"), ChatMessage(3, true, "How are you?"))).apply { speakMs = 10_000; heard += "fine" }
+        val w = World(this, listOf(ChatMessage(1, true, "Hi there?"), ChatMessage(2, false, "Hello"), ChatMessage(3, true, "How are you?"))).apply { speakMs = 10_000; hangRecording = true }
         w.chat.play(2); assertEquals(2L, w.until("suena") { it.playing?.spoken != null }.playing!!.messageId)
         w.chat.play(3); w.until("suena otro") { it.playing?.messageId == 3L && it.playing?.spoken != null }
-        w.chat.listen(); w.until("confirmar") { it.input == ChatInput.CONFIRMING }
-        w.chat.playText("fine"); val v = w.until("suena la selección") { it.playing != null }
-        assertEquals("escuchar no tira lo pendiente", "fine", v.heard)
+        w.chat.listen(); w.until("graba") { it.input == ChatInput.LISTENING && w.recording }
+        w.chat.playText("no"); delay(20); assertTrue("escuchar no tira lo que se dice", w.recording); w.chat.discard()
+        w.chat.playText("fine"); w.until("suena la selección") { it.playing != null }
         w.chat.stopPlaying(); w.until("calla") { it.playing == null }
         w.chat.play(1); w.until("suena") { it.playing?.messageId == 1L }; w.chat.play(1); w.until("tocar otra vez lo detiene") { it.playing == null }
         assertEquals(listOf("Hello", "How are you?", "fine"), w.spoken.take(3))

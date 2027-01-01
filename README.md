@@ -77,7 +77,7 @@ La nota general combina el contenido y la pronunciación; la más baja pesa el d
 
 ### Conversación con IA
 
-- **Por voz**, nada se envía sin confirmarlo: aparece lo que se entendió y se puede corregir, repetir o descartar.
+- **Por voz**, el mensaje se envía solo al terminar de hablar. Mientras se graba se puede cancelar.
 - Antes de empezar se elige: diálogo de la IA y del usuario (texto o audio), tema, tiempo gramatical, IA ligera o completa, acento y velocidad.
 - La IA sola no respeta bien los tiempos: la app escribe el comienzo de cada pregunta («What had you already…») y la IA la termina. Está en `core/chat/Tense.kt` y `ChatWriter.kt`.
 - Cada mensaje tiene un botón para traducirlo entero y otro para oírlo. Con la IA por audio, su texto queda oculto hasta tocar «Mostrar texto».
@@ -91,7 +91,9 @@ La nota general combina el contenido y la pronunciación; la más baja pesa el d
 
 - La lista se elige entre las que trae la app, las guardadas o una nueva, con una palabra o expresión por línea (hasta 40).
 - La app comprueba que cada oración use la palabra, también conjugada o en plural, y si no, pide otra.
-- Después de hablar o escribir se confirma la respuesta. «Siguiente» se habilita con los mínimos de Roleplay; por escrito solo cuenta la coincidencia del texto.
+- Lo dicho se envía y se califica al terminar de hablar; lo escrito se confirma antes.
+- La oración se puede traducir, reproducir y seleccionar, con las mismas opciones que en la conversación. Mientras se consulta un texto, la práctica espera.
+- «Siguiente» se habilita con los mínimos de Roleplay; por escrito solo cuenta la coincidencia del texto.
 
 ## Estructura
 

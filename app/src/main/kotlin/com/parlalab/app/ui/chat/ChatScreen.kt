@@ -55,8 +55,8 @@ fun ChatScreen(model: ChatViewModel, onBack: () -> Unit) {
         }
     }
 
-    MeaningDialog(model, chat, view)
-    CardDialog(model)
+    MeaningDialog(model.help, view.playing != null, onStop = chat::stopPlaying, onPlay = chat::playText)
+    CardDialog(model.help)
 }
 
 /** El tiempo que se practica, siempre a la vista. */
@@ -71,7 +71,7 @@ private fun TenseStrip(tense: Tense) = Surface(Modifier.fillMaxWidth(), color = 
 @Composable
 private fun Messages(view: ChatView, chat: ChatController, model: ChatViewModel, hideAi: Boolean) {
     val list = rememberLazyListState()
-    val translations by model.translations.collectAsStateWithLifecycle()
+    val translations by model.help.translations.collectAsStateWithLifecycle()
     val revealed by model.revealed.collectAsStateWithLifecycle()
     val count = view.messages.size + if (view.answering != null || view.aiFailed) 1 else 0
     // Sigue el final mientras la IA escribe.
@@ -93,20 +93,11 @@ private fun Messages(view: ChatView, chat: ChatController, model: ChatViewModel,
                 } else SelectableText(message.text, playing?.spoken, meaning.question, MaterialTheme.typography.bodyLarge) { action, selection ->
                     when (action) {
                         TextAction.PLAY -> chat.playText(selection)
-                        TextAction.MEANING -> model.explain(selection, message.text)
-                        TextAction.ANKI -> model.makeCard(selection, message.text)
+                        TextAction.MEANING -> model.help.explain(selection, message.text)
+                        TextAction.ANKI -> model.help.makeCard(selection, message.text)
                     }
                 }
-                val translation = translations[message.id]
-                if (translation != null) Translated(translation)
-                Row(Modifier.align(Alignment.End)) {
-                    IconButton(onClick = { model.translate(message) }, Modifier.size(40.dp)) {
-                        AppIcon(R.drawable.ic_translate, if (translation?.failed == false) "Ocultar traducción" else "Traducir mensaje", tint = if (translation != null) MaterialTheme.colorScheme.primary else LocalContentColor.current)
-                    }
-                    IconButton(onClick = { chat.play(message.id) }, Modifier.size(40.dp)) {
-                        if (playing != null) AppIcon(R.drawable.ic_pause, "Detener") else AppIcon(R.drawable.ic_volume, "Reproducir mensaje")
-                    }
-                }
+                TextButtons("mensaje", translations[message.id], onTranslate = { model.help.translate(message.id, message.text) }, playing = playing != null) { chat.play(message.id) }
             }
         }
         if (view.answering != null) item {
@@ -125,6 +116,20 @@ private fun Messages(view: ChatView, chat: ChatController, model: ChatViewModel,
                 Text("La IA no pudo responder. Puede faltar memoria: cierra otras apps y reintenta.", color = MaterialTheme.colorScheme.onErrorContainer)
                 Button(onClick = chat::retryAnswer) { Text("Reintentar") }
             }
+        }
+    }
+}
+
+/** Traducción de un texto y, debajo, los botones de traducir y reproducir. [what] es lo que se traduce: «mensaje», «oración». */
+@Composable
+internal fun ColumnScope.TextButtons(what: String, translation: Translation?, onTranslate: () -> Unit, playing: Boolean, canPlay: Boolean = true, onPlay: () -> Unit) {
+    if (translation != null) Translated(translation)
+    Row(Modifier.align(Alignment.End)) {
+        IconButton(onClick = onTranslate, Modifier.size(40.dp)) {
+            AppIcon(R.drawable.ic_translate, if (translation?.failed == false) "Ocultar traducción" else "Traducir $what", tint = if (translation != null) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+        }
+        IconButton(onClick = onPlay, Modifier.size(40.dp), enabled = canPlay) {
+            if (playing) AppIcon(R.drawable.ic_pause, "Detener") else AppIcon(R.drawable.ic_volume, "Reproducir $what")
         }
     }
 }
@@ -148,7 +153,7 @@ private fun Bubble(fromAi: Boolean, content: @Composable ColumnScope.() -> Unit)
     ) { Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp).width(IntrinsicSize.Max), content = content) }
 }
 
-/** Zona inferior: hablar o escribir y, por voz, confirmar lo que se entendió antes de enviarlo. */
+/** Zona inferior: hablar o escribir. Lo dicho se envía solo al terminar de hablar. */
 @Composable
 private fun Composer(view: ChatView, chat: ChatController, voice: Boolean) = Surface(color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp) {
     Column(
@@ -173,20 +178,6 @@ private fun Composer(view: ChatView, chat: ChatController, voice: Boolean) = Sur
             ChatInput.UNDERSTANDING -> Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 Text("Entendiendo tu voz…")
-            }
-            ChatInput.CONFIRMING -> {
-                OutlinedTextField(
-                    view.heard, chat::edit, Modifier.fillMaxWidth(), label = { Text("Entendí (puedes corregirlo)") }, maxLines = 5,
-                    trailingIcon = { IconButton(onClick = chat::discard) { AppIcon(R.drawable.ic_close, "Descartar") } }
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = chat::listen, Modifier.weight(1f)) {
-                        AppIcon(R.drawable.ic_mic, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Repetir")
-                    }
-                    Button(onClick = chat::confirm, Modifier.weight(1f), enabled = view.heard.isNotBlank() && view.canWrite) {
-                        AppIcon(R.drawable.ic_send, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Enviar")
-                    }
-                }
             }
             ChatInput.READY -> if (voice) Button(onClick = chat::listen, Modifier.fillMaxWidth(), enabled = view.canWrite) {
                 AppIcon(R.drawable.ic_mic, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text("Hablar")

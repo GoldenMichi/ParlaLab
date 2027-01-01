@@ -53,8 +53,9 @@ private class SelectionMenu : TextToolbar, ClipboardManager {
     }
 }
 
+/** [onMenu] avisa cuándo está abierto el menú de la selección. */
 @Composable
-fun SelectableText(text: String, spoken: IntRange?, highlight: Color, style: TextStyle, onAction: (TextAction, String) -> Unit) {
+fun SelectableText(text: String, spoken: IntRange?, highlight: Color, style: TextStyle, onMenu: (Boolean) -> Unit = {}, onAction: (TextAction, String) -> Unit) {
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val menu = remember { SelectionMenu() }
     val gap = with(LocalDensity.current) { 12.dp.roundToPx() }
@@ -69,6 +70,9 @@ fun SelectableText(text: String, spoken: IntRange?, highlight: Color, style: Tex
             }, style = style, onTextLayout = { layout = it })
         }
     }
+    // También al desaparecer el texto con el menú abierto
+    val open = menu.area != null
+    DisposableEffect(open) { onMenu(open); onDispose { if (open) onMenu(false) } }
     menu.area?.let { area ->
         Popup(popupPositionProvider = remember(area) { NearSelection(area, gap) }) {
             Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.inverseSurface, shadowElevation = 8.dp) {

@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.update
 /** Lo que la pantalla necesita saber; el detalle interno está en la máquina de estados. */
 enum class Phase {
     READY, PLAYING, WAITING, RECORDING, PROCESSING, ACCEPTED, REJECTED, FINISHED,
-    /** Solo en el diálogo rápido: la IA escribe la oración, el usuario escribe, y confirma lo que se envía. */
+    /** Solo en el diálogo rápido: la IA escribe la oración, el usuario escribe, y confirma lo que escribió. */
     PREPARING, WRITING, CONFIRMING
 }
 
@@ -41,8 +41,10 @@ data class PracticeView(
     val micLevel: Float = 0f,
     /** true desde que el micrófono captura de verdad: antes no conviene decir «habla». */
     val micOpen: Boolean = false,
-    /** Respuesta pendiente de confirmar. */
+    /** Respuesta escrita, pendiente de confirmar. */
     val heard: String = "",
+    /** Suena un texto suelto, aparte del turno. */
+    val reading: Boolean = false,
     val feedback: Feedback? = null,
     val summary: List<ItemSummary> = emptyList()
 )
@@ -80,6 +82,8 @@ abstract class PracticeController<S : Enum<S>>(
     val view: StateFlow<PracticeView> = _view.asStateFlow()
 
     private var job: Job? = null
+    /** Lectura que suena sin tocar el turno, en pausa o mientras el usuario escribe. */
+    private var aloud: Job? = null
     private var sessionId: Long? = null
     private var closed = false
     private var activeMs = 0L
@@ -125,6 +129,7 @@ abstract class PracticeController<S : Enum<S>>(
     }
 
     fun pause() {
+        aloud?.cancel()
         val v = _view.value
         if (v.paused || v.phase == Phase.FINISHED || v.phase == Phase.READY) return
         job?.cancel()
@@ -183,7 +188,7 @@ abstract class PracticeController<S : Enum<S>>(
 
     open fun repeatPrompt() {
         val v = _view.value
-        if (v.paused || v.phase in listOf(Phase.FINISHED, Phase.READY, Phase.PROCESSING, Phase.PREPARING, Phase.CONFIRMING)) return
+        if (v.paused || v.phase in listOf(Phase.FINISHED, Phase.READY, Phase.PROCESSING, Phase.PREPARING)) return
         _view.update { it.copy(problem = null, problemDetail = null) }
         when (v.phase) {
             Phase.ACCEPTED, Phase.REJECTED -> run { replayPrompt() }
@@ -193,6 +198,13 @@ abstract class PracticeController<S : Enum<S>>(
     }
 
     fun listenReference() = aside { speak(reference(index), referenceVoice(index), SpokenPart.ANSWER) }
+
+    /** Lee un texto cualquiera, como una selección. */
+    fun listenText(text: String) {
+        val v = _view.value
+        val say: suspend () -> Unit = { kit.tts.speak(text, referenceVoice(index), settings.speed) }
+        if (v.paused || v.phase == Phase.WRITING || v.phase == Phase.CONFIRMING) readAloud(say) else aside(say)
+    }
 
     fun listenWord(word: String) = aside { kit.tts.speak(word, referenceVoice(index), Speed.SLOW) }
 
@@ -220,6 +232,7 @@ abstract class PracticeController<S : Enum<S>>(
 
     /** Guarda el cierre de la sesión aunque se salga a la mitad. Se llama una sola vez. */
     suspend fun close() {
+        aloud?.cancel()
         job?.cancel()
         job?.join()
         saveEnd()
@@ -343,11 +356,27 @@ abstract class PracticeController<S : Enum<S>>(
         }
     }
 
+    protected fun readAloud(block: suspend () -> Unit) {
+        val previous = listOfNotNull(aloud, job.takeIf { _view.value.paused })
+        aloud?.cancel()
+        aloud = scope.launch {
+            previous.joinAll()
+            _view.update { it.copy(reading = true) }
+            try {
+                block()
+            } catch (e: PracticeException) {
+                _view.update { it.copy(problem = e.problem, problemDetail = e.detail) }
+            } finally {
+                _view.update { it.copy(reading = false) }
+            }
+        }
+    }
+
     protected fun run(block: suspend () -> Unit) {
-        val previous = job
-        previous?.cancel()
+        val previous = listOfNotNull(job, aloud)
+        previous.forEach { it.cancel() }
         job = scope.launch {
-            previous?.join()
+            previous.joinAll()
             try {
                 block()
             } catch (e: CancellationException) {

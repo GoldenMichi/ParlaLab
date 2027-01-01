@@ -18,19 +18,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.parlalab.app.R
 import com.parlalab.app.chat.AnkiDroid
 import com.parlalab.app.ui.common.*
-import com.parlalab.core.chat.ChatController
-import com.parlalab.core.chat.ChatView
 
 @Composable
-fun MeaningDialog(model: ChatViewModel, chat: ChatController, view: ChatView) {
+fun MeaningDialog(model: TextHelp, playing: Boolean, onStop: () -> Unit, onPlay: (String) -> Unit) {
     val state = model.meaning.collectAsStateWithLifecycle().value ?: return
     AlertDialog(
         onDismissRequest = model::closeMeaning,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(state.text, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 4, overflow = TextOverflow.Ellipsis)
-                IconButton(onClick = { if (view.playing != null) chat.stopPlaying() else chat.playText(state.text) }) {
-                    if (view.playing != null) AppIcon(R.drawable.ic_pause, "Detener") else AppIcon(R.drawable.ic_volume, "Reproducir selección")
+                IconButton(onClick = { if (playing) onStop() else onPlay(state.text) }) {
+                    if (playing) AppIcon(R.drawable.ic_pause, "Detener") else AppIcon(R.drawable.ic_volume, "Reproducir selección")
                 }
             }
         },
@@ -67,7 +65,7 @@ fun MeaningDialog(model: ChatViewModel, chat: ChatController, view: ChatView) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CardDialog(model: ChatViewModel) {
+fun CardDialog(model: TextHelp) {
     val card = model.card.collectAsStateWithLifecycle().value ?: return
     var denied by remember { mutableStateOf(false) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> denied = !granted; model.checkAnki() }
@@ -110,7 +108,7 @@ fun CardDialog(model: ChatViewModel) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DeckPicker(card: CardState, model: ChatViewModel) {
+private fun DeckPicker(card: CardState, model: TextHelp) {
     if (card.decks.isEmpty()) return
     var open by remember { mutableStateOf(false) }
     Box {

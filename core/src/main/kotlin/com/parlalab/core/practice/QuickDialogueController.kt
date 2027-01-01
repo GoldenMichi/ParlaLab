@@ -23,8 +23,8 @@ data class QuickConfig(
 )
 
 /**
- * Diálogo rápido: la IA escribe una oración con cada palabra, el usuario la repite, confirma
- * lo que se entendió y se califica igual que en Roleplay.
+ * Diálogo rápido: la IA escribe una oración con cada palabra, el usuario la repite y se califica
+ * igual que en Roleplay. Lo dicho se envía al terminar de hablar; lo escrito, tras confirmarlo.
  */
 class QuickDialogueController(
     val config: QuickConfig,
@@ -86,23 +86,13 @@ class QuickDialogueController(
         return finishTurn { evaluateText(text) }
     }
 
-    /** Muestra lo que se entendió y espera la confirmación. También al volver con una grabación pendiente. */
-    override suspend fun finishTurn(recording: Recording): Boolean {
-        if (transcript == null) {
-            enter(QuickState.TRANSCRIBE, Phase.PROCESSING)
-            transcript = transcribe(recording)
-        }
-        _view.update { it.copy(heard = transcript!!.best) }
-        enter(QuickState.CONFIRM_ANSWER, Phase.CONFIRMING)
-        answer()
-        return super.finishTurn(recording)
-    }
-
     /** Mismo cálculo que en Roleplay. */
     override suspend fun evaluate(recording: Recording): Feedback {
+        enter(QuickState.TRANSCRIBE, Phase.PROCESSING)
+        val transcript = transcript ?: transcribe(recording).also { transcript = it }
         enter(QuickState.EVALUATE, Phase.PROCESSING)
         val pronunciation = kit.pronunciation.evaluate(recording, sentence, settings.accent)
-        val (text, recognized) = WordAligner.compare(sentence, checkNotNull(transcript), pronunciation)
+        val (text, recognized) = WordAligner.compare(sentence, transcript, pronunciation)
         return feedback(text, recognized, pronunciation, recording.path)
     }
 
@@ -145,12 +135,18 @@ class QuickDialogueController(
 
     fun confirm() { if (_view.value.phase == Phase.CONFIRMING) reply.complete("") }
 
-    /** Descarta lo que se iba a enviar: se graba otra vez o se sigue escribiendo. */
+    /** Sigue escribiendo en vez de enviar. */
     fun correct() { if (_view.value.phase == Phase.CONFIRMING) recordAgain() }
 
     /** Si el usuario pide escuchar la oración, suena aunque haya elegido que la IA dialogue por texto. */
     override fun repeatPrompt() {
-        askedToListen = !_view.value.paused && _view.value.phase in listOf(Phase.PLAYING, Phase.WAITING, Phase.RECORDING, Phase.WRITING)
+        val v = _view.value
+        // En pausa o mientras escribe no hay micrófono que esperar: suena sin reiniciar el turno.
+        if (v.paused || v.phase == Phase.WRITING || v.phase == Phase.CONFIRMING) {
+            if (index <= _sentences.value.lastIndex) readAloud { replayPrompt() }
+            return
+        }
+        askedToListen = v.phase in listOf(Phase.PLAYING, Phase.WAITING, Phase.RECORDING)
         super.repeatPrompt()
     }
 

@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Qué pasa en la zona donde el usuario responde. */
-enum class ChatInput { READY, LISTENING, UNDERSTANDING, CONFIRMING }
+enum class ChatInput { READY, LISTENING, UNDERSTANDING }
 
 /** Texto que suena: el de un mensaje ([messageId]) o uno suelto, como una selección. */
 data class Playing(val messageId: Long?, val spoken: IntRange? = null)
@@ -30,8 +30,6 @@ data class ChatView(
     val answering: String? = null,
     val input: ChatInput = ChatInput.READY,
     val micLevel: Float = 0f,
-    /** Lo que se entendió, pendiente de confirmar. */
-    val heard: String = "",
     val playing: Playing? = null,
     val problem: Problem? = null,
     val problemDetail: String? = null,
@@ -44,7 +42,7 @@ data class ChatView(
 class ChatVoice(val voice: suspend () -> Voice?, val speed: () -> Speed)
 
 /**
- * Conversación con la IA. Nada de lo dicho por voz se envía sin que el usuario lo confirme.
+ * Conversación con la IA. Lo dicho por voz se envía en cuanto se entiende.
  * [save] guarda cada mensaje y devuelve su identificador.
  */
 class ChatController(
@@ -78,7 +76,7 @@ class ChatController(
         val message = text.trim()
         if (message.isEmpty() || !_view.value.canWrite || answerJob?.isActive == true) return
         stopAudio()
-        _view.update { it.copy(input = ChatInput.READY, heard = "", problem = null, answering = "") }
+        _view.update { it.copy(input = ChatInput.READY, problem = null, answering = "") }
         answerJob = scope.launch {
             val id = save(false, message)
             _view.update { it.copy(messages = it.messages + ChatMessage(id, false, message)) }
@@ -151,26 +149,21 @@ class ChatController(
     fun listen() {
         if (!_view.value.canWrite) return
         audio {
-            _view.update { it.copy(input = ChatInput.LISTENING, micLevel = 0f, heard = "", problem = null) }
+            _view.update { it.copy(input = ChatInput.LISTENING, micLevel = 0f, problem = null) }
             val recording = recorder.record { level -> _view.update { it.copy(micLevel = level) } }
             _view.update { it.copy(input = ChatInput.UNDERSTANDING, micLevel = 0f) }
             val heard = stt.transcribe(recording).best.trim()
             if (heard.isEmpty()) throw PracticeException(Problem.NOT_UNDERSTOOD)
-            _view.update { it.copy(input = ChatInput.CONFIRMING, heard = heard) }
+            send(heard)
         }
     }
 
     fun finishSpeaking() = recorder.finish()
 
-    /** Corrección a mano de lo que se entendió. */
-    fun edit(text: String) = _view.update { if (it.input == ChatInput.CONFIRMING) it.copy(heard = text) else it }
-
-    fun confirm() { if (_view.value.input == ChatInput.CONFIRMING) send(_view.value.heard) }
-
-    /** Descarta lo grabado, o deja de grabar. */
+    /** Deja de grabar sin enviar nada. */
     fun discard() {
         stopAudio()
-        _view.update { it.copy(input = ChatInput.READY, heard = "", micLevel = 0f, problem = null) }
+        _view.update { it.copy(input = ChatInput.READY, micLevel = 0f, problem = null) }
     }
 
     fun dismissProblem() = _view.update { it.copy(problem = null, problemDetail = null) }
@@ -186,8 +179,8 @@ class ChatController(
     fun stopPlaying() { if (_view.value.playing != null) stopAudio() }
 
     private fun speak(text: String, id: Long?) {
-        // Escuchar un mensaje no debe tirar lo que está pendiente de confirmar.
-        if (_view.value.input == ChatInput.LISTENING || _view.value.input == ChatInput.UNDERSTANDING) return
+        // Escuchar un mensaje no debe tirar lo que se está diciendo.
+        if (_view.value.input != ChatInput.READY) return
         audio { say(text) { range -> Playing(id, range) } }
     }
 
@@ -204,7 +197,7 @@ class ChatController(
             try {
                 block()
             } catch (e: PracticeException) {
-                _view.update { it.copy(input = if (it.input == ChatInput.CONFIRMING) it.input else ChatInput.READY, problem = e.problem, problemDetail = e.detail) }
+                _view.update { it.copy(input = ChatInput.READY, problem = e.problem, problemDetail = e.detail) }
             } finally {
                 _view.update { it.copy(playing = null, micLevel = 0f) }
             }
@@ -216,6 +209,6 @@ class ChatController(
     /** Al salir de la pantalla: calla y deja de grabar. La respuesta en curso continúa. */
     fun silence() {
         stopAudio()
-        _view.update { if (it.input == ChatInput.CONFIRMING) it else it.copy(input = ChatInput.READY, micLevel = 0f) }
+        _view.update { it.copy(input = ChatInput.READY, micLevel = 0f) }
     }
 }

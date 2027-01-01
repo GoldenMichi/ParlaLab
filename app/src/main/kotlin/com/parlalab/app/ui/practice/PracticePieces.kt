@@ -64,14 +64,16 @@ fun ControlBar(view: PracticeView, controller: PracticeController<*>, speed: Spe
         ) {
             // Con un resultado recién salido, el veredicto y la nota están en la hoja de arriba.
             val settled = view.phase in listOf(Phase.ACCEPTED, Phase.REJECTED, Phase.WRITING, Phase.CONFIRMING)
-            val busy = view.phase in listOf(Phase.PROCESSING, Phase.PREPARING, Phase.CONFIRMING)
+            val busy = view.phase == Phase.PROCESSING || view.phase == Phase.PREPARING
             val quick = controller as? QuickDialogueController
+            // El borrador se conserva al corregirlo, pausar o reintentar, hasta la palabra siguiente
+            var draft by rememberSaveable(view.index) { mutableStateOf("") }
             if (!settled || view.paused || view.problem != null) StatusLine(view)
             when {
                 view.paused -> Button(onClick = controller::resume, Modifier.fillMaxWidth()) { Text("Continuar") }
                 view.problem != null -> ProblemActions(view, controller)
                 view.phase == Phase.RECORDING -> Button(onClick = controller::finishSpeaking, Modifier.fillMaxWidth()) { Text("Terminé de hablar") }
-                quick != null && view.phase == Phase.WRITING -> WriteAnswer(view, quick)
+                quick != null && view.phase == Phase.WRITING -> WriteAnswer(draft, { draft = it }, quick)
                 quick != null && view.phase == Phase.CONFIRMING -> ConfirmAnswer(view, quick)
                 view.phase == Phase.REJECTED -> {
                     Button(onClick = controller::retry, Modifier.fillMaxWidth()) {
@@ -92,12 +94,10 @@ fun ControlBar(view: PracticeView, controller: PracticeController<*>, speed: Spe
         }
     }
 
-/** El borrador se conserva al corregirlo o reintentar, hasta la palabra siguiente. */
 @Composable
-private fun WriteAnswer(view: PracticeView, controller: QuickDialogueController) {
-    var text by rememberSaveable(view.index) { mutableStateOf("") }
+private fun WriteAnswer(text: String, onChange: (String) -> Unit, controller: QuickDialogueController) {
     OutlinedTextField(
-        text, { text = it }, Modifier.fillMaxWidth(), label = { Text("Escribe la oración en inglés") }, maxLines = 4,
+        text, onChange, Modifier.fillMaxWidth(), label = { Text("Escribe la oración en inglés") }, maxLines = 4,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, autoCorrectEnabled = false, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { controller.finishWriting(text) })
     )
@@ -106,14 +106,13 @@ private fun WriteAnswer(view: PracticeView, controller: QuickDialogueController)
 
 @Composable
 private fun ConfirmAnswer(view: PracticeView, controller: QuickDialogueController) {
-    val voice = controller.config.spokenByUser
     Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
-        Hint(if (voice) "Entendí:" else "Vas a enviar:")
+        Hint("Vas a enviar:")
         Text(view.heard, style = MaterialTheme.typography.titleMedium)
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = controller::correct, Modifier.weight(1f)) {
-            AppIcon(if (voice) R.drawable.ic_mic else R.drawable.ic_keyboard, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(if (voice) "Repetir" else "Corregir")
+            AppIcon(R.drawable.ic_keyboard, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Corregir")
         }
         Button(onClick = controller::confirm, Modifier.weight(1f)) {
             AppIcon(R.drawable.ic_send, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Enviar")
