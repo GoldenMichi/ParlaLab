@@ -80,7 +80,7 @@ fun StatsScreen(model: StatsViewModel, drill: DrillViewModel, onBack: () -> Unit
         FormList(padding) {
             item {
                 ChipChoices(
-                    listOf(Choice<PracticeMode?>(null, "Todo"), Choice<PracticeMode?>(PracticeMode.ROLEPLAY, "Roleplay"), Choice<PracticeMode?>(PracticeMode.QUESTION_ANSWER, "Preguntas")), filter.mode
+                    listOf(Choice<PracticeMode?>(null, "Todo"), Choice<PracticeMode?>(PracticeMode.ROLEPLAY, "Roleplay"), Choice<PracticeMode?>(PracticeMode.QUESTION_ANSWER, "Preguntas"), Choice<PracticeMode?>(PracticeMode.QUICK_DIALOGUE, "Diálogo rápido")), filter.mode
                 ) { v -> model.setFilter { it.copy(mode = v) } }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Period.entries.forEach { p ->
@@ -205,17 +205,21 @@ private fun Evolution(points: List<FluencyPoint>) = Panel {
 @Composable
 private fun SessionRow(session: SessionRecord, attempts: List<AttemptRecord>, open: Boolean, onToggle: () -> Unit, onDelete: () -> Unit) =
     Panel(Modifier.clickable(onClick = onToggle)) {
-        val color = if (session.mode == PracticeMode.ROLEPLAY) meaning.characters[0] else meaning.question
+        val (name, color) = when (session.mode) {
+            PracticeMode.ROLEPLAY -> "Roleplay" to meaning.characters[0]
+            PracticeMode.QUESTION_ANSWER -> "Question & Answer" to meaning.question
+            PracticeMode.QUICK_DIALOGUE -> "Diálogo rápido con IA" to meaning.characters[1]
+        }
         Text(session.title, style = MaterialTheme.typography.titleSmall)
         val accepted = attempts.count { it.accepted }
-        Text(if (session.mode == PracticeMode.ROLEPLAY) "Roleplay" else "Question & Answer", color = color, style = MaterialTheme.typography.labelLarge)
+        Text(name, color = color, style = MaterialTheme.typography.labelLarge)
         Hint("$accepted aceptadas en ${attempts.size} intentos · ${duration(session.activeMs)}${if (session.completed) "" else " · sin terminar"}")
         if (open) {
             attempts.forEach {
                 HorizontalDivider()
                 Text(it.prompt, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 Text(it.recognized, color = if (it.accepted) meaning.good else meaning.bad)
-                Hint("Intento ${it.attempt} · Contenido ${it.contentScore} · Pronunciación ${it.pronunciation} · Fluidez ${it.fluency}")
+                Hint("Intento ${it.attempt} · Contenido ${it.contentScore} · " + if (it.pronunciation == null) "Por escrito" else "Pronunciación ${it.pronunciation} · Fluidez ${it.fluency}")
             }
             TextButton(onClick = onDelete) { AppIcon(R.drawable.ic_delete, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text("Eliminar sesión") }
         }

@@ -53,6 +53,7 @@ data class AttemptEntity(
     val attempt: Int,
     /** Coincidencia de texto (Roleplay) o similitud semántica (preguntas). */
     val contentScore: Int,
+    /** -1 si la respuesta se escribió; también las tres notas siguientes. */
     val pronunciation: Int,
     val accuracy: Int,
     val fluency: Int,
@@ -79,7 +80,9 @@ data class WordEntity(
 data class ChatEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val topic: String,
-    val updatedAt: Long
+    val updatedAt: Long,
+    /** Nombre del tiempo gramatical; null en las conversaciones anteriores a la versión 1.8. */
+    val tense: String? = null
 )
 
 @Entity(
@@ -150,14 +153,14 @@ interface PracticeDao {
     suspend fun deleteMaterial(id: Long)
 }
 
-@Database(entities = [MaterialEntity::class, SessionEntity::class, AttemptEntity::class, WordEntity::class, ChatEntity::class, ChatMessageEntity::class], version = 2)
+@Database(entities = [MaterialEntity::class, SessionEntity::class, AttemptEntity::class, WordEntity::class, ChatEntity::class, ChatMessageEntity::class], version = 3)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): PracticeDao
     abstract fun chats(): ChatDao
 
     companion object {
         fun open(context: Context, name: String = "parlalab.db"): AppDatabase =
-            Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, name).addMigrations(addChats).build()
+            Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, name).addMigrations(addChats, addTense).build()
 
         /** La versión 1.3 agrega las conversaciones; el progreso anterior se conserva. */
         private val addChats = object : Migration(1, 2) {
@@ -169,6 +172,10 @@ abstract class AppDatabase : RoomDatabase() {
                 )
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_chat_message_chatId` ON `chat_message` (`chatId`)")
             }
+        }
+
+        private val addTense = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) = db.execSQL("ALTER TABLE `chat` ADD COLUMN `tense` TEXT")
         }
     }
 }

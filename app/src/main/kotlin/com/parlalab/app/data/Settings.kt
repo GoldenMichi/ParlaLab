@@ -3,6 +3,7 @@ package com.parlalab.app.data
 import android.content.Context
 import android.content.SharedPreferences
 import com.parlalab.app.chat.AiVariant
+import com.parlalab.core.chat.Tense
 import com.parlalab.core.model.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,9 +26,14 @@ data class AppSettings(
     val questionDisplay: QuestionDisplay = QuestionDisplay.FULL_TEXT,
     val answerDisplay: AnswerDisplay = AnswerDisplay.FULL_AFTER,
     val qaAutoAdvance: Boolean = false,
-    /** Conversación por voz; si no, por texto. */
+    /** Conversación con IA: el usuario habla; si no, escribe. */
     val chatVoice: Boolean = true,
-    val chatReadsAnswers: Boolean = true,
+    /** La IA dialoga por audio; si no, por texto. */
+    val chatAiVoice: Boolean = false,
+    val chatTense: Tense = Tense.PRESENT_SIMPLE,
+    /** Lo mismo para el diálogo rápido. */
+    val quickVoice: Boolean = true,
+    val quickAiVoice: Boolean = true,
     val ankiDeck: String? = null,
     /** IA elegida para conversar; null hasta que el usuario elige. */
     val aiVariant: AiVariant? = null
@@ -49,7 +55,8 @@ class SettingsRepository(context: Context, private val recommended: RecognizerEn
             .putString("roleplayAid", s.roleplayAid.name).putBoolean("referenceFirst", s.playReferenceFirst)
             .putBoolean("showTranscript", s.showTranscript).putBoolean("roleplayAuto", s.roleplayAutoAdvance)
             .putString("questionDisplay", s.questionDisplay.name).putString("answerDisplay", s.answerDisplay.name)
-            .putBoolean("qaAuto", s.qaAutoAdvance).putBoolean("chatVoice", s.chatVoice).putBoolean("chatReads", s.chatReadsAnswers)
+            .putBoolean("qaAuto", s.qaAutoAdvance).putBoolean("chatVoice", s.chatVoice).putBoolean("chatAiVoice", s.chatAiVoice)
+            .putString("chatTense", s.chatTense.name).putBoolean("quickVoice", s.quickVoice).putBoolean("quickAiVoice", s.quickAiVoice)
             .putString("ankiDeck", s.ankiDeck).putString("aiVariant", s.aiVariant?.name)
             .apply()
     }
@@ -73,7 +80,10 @@ class SettingsRepository(context: Context, private val recommended: RecognizerEn
             answerDisplay = enumOr("answerDisplay", d.answerDisplay),
             qaAutoAdvance = prefs.getBoolean("qaAuto", d.qaAutoAdvance),
             chatVoice = prefs.getBoolean("chatVoice", d.chatVoice),
-            chatReadsAnswers = prefs.getBoolean("chatReads", d.chatReadsAnswers),
+            chatAiVoice = prefs.getBoolean("chatAiVoice", d.chatAiVoice),
+            chatTense = enumOr("chatTense", d.chatTense),
+            quickVoice = prefs.getBoolean("quickVoice", d.quickVoice),
+            quickAiVoice = prefs.getBoolean("quickAiVoice", d.quickAiVoice),
             ankiDeck = prefs.getString("ankiDeck", null),
             aiVariant = AiVariant.entries.firstOrNull { it.name == prefs.getString("aiVariant", null) }
         )

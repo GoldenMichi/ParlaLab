@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.os.Process
 import com.parlalab.core.chat.ChatModel
 import com.parlalab.core.chat.ChatPrompt
+import com.parlalab.core.chat.sentencesOf
 import com.parlalab.core.semantic.WordMeanings
 import com.parlalab.core.translate.Bilingual
 import com.parlalab.core.translate.BilingualEntry
@@ -110,6 +111,9 @@ class LocalAi(private val context: Context, private val chosen: () -> AiVariant?
             TextMeaning(text, entries, if (entries.isEmpty()) translate(text) else null, whole, whole?.let { translate(it) })
         }
     }
+
+    /** Traduce un mensaje entero, oración por oración: el traductor no está hecho para párrafos. */
+    suspend fun translateAll(text: String): String = withContext(Dispatchers.IO) { sentencesOf(text).map { translate(it) }.joinToString(" ") }
 
     private fun find(form: String): List<BilingualEntry> {
         val rows = ArrayList<Bilingual.Row>()

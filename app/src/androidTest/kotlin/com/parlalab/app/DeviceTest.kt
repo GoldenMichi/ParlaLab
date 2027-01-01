@@ -23,6 +23,7 @@ import com.parlalab.app.speech.WhisperRecognizer
 import com.parlalab.app.ui.ParlaTheme
 import com.parlalab.core.chat.ChatMessage
 import com.parlalab.core.chat.ChatPrompt
+import com.parlalab.core.chat.Tense
 import com.parlalab.core.model.Accent
 import com.parlalab.core.model.Speed
 import com.parlalab.core.speech.*
@@ -224,9 +225,13 @@ class DeviceTest {
     }
 
     @Test fun oldProgressSurvivesTheUpdate() = runBlocking {
-        val name = "version1.db"
+        oldDatabase(1); oldDatabase(2)
+    }
+
+    private suspend fun oldDatabase(version: Int) {
+        val name = "version$version.db"
         app.deleteDatabase(name)
-        // Base de datos tal como la creaba la versión 1.2
+        // Base de datos tal como la creaban las versiones 1.2 y 1.7
         app.openOrCreateDatabase(name, 0, null).use { db ->
             db.execSQL("CREATE TABLE IF NOT EXISTS `material` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `mode` TEXT NOT NULL, `title` TEXT NOT NULL, `text` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL)")
             db.execSQL("CREATE TABLE IF NOT EXISTS `session` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `mode` TEXT NOT NULL, `title` TEXT NOT NULL, `accent` TEXT NOT NULL, `totalItems` INTEGER NOT NULL, `startedAt` INTEGER NOT NULL, `activeMs` INTEGER NOT NULL, `completed` INTEGER NOT NULL)")
@@ -235,10 +240,17 @@ class DeviceTest {
             db.execSQL("CREATE TABLE IF NOT EXISTS `word` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sessionId` INTEGER NOT NULL, `word` TEXT NOT NULL, `score` INTEGER NOT NULL, `sounds` TEXT NOT NULL, FOREIGN KEY(`sessionId`) REFERENCES `session`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_word_sessionId` ON `word` (`sessionId`)")
             db.execSQL("INSERT INTO session VALUES (1, 'ROLEPLAY', 'At the restaurant', 'en-US', 2, 1, 2, 1)")
-            db.version = 1
+            if (version == 2) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `chat` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `topic` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `chat_message` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `chatId` INTEGER NOT NULL, `fromAi` INTEGER NOT NULL, `text` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`chatId`) REFERENCES `chat`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_chat_message_chatId` ON `chat_message` (`chatId`)")
+                db.execSQL("INSERT INTO chat VALUES (5, 'Mi trabajo', 3)")
+            }
+            db.version = version
         }
         val database = AppDatabase.open(app, name)
         assertEquals("At the restaurant", database.dao().sessions().first().single().title)
+        if (version == 2) assertEquals(ChatEntity(5, "Mi trabajo", 3, tense = null), database.chats().chat(5))
         val chat = database.chats().insertChat(ChatEntity(topic = "Viajes", updatedAt = 1))
         database.chats().insertMessage(ChatMessageEntity(chatId = chat, fromAi = true, text = "Hi!", createdAt = 1))
         database.chats().deleteChat(chat)
@@ -287,13 +299,14 @@ class DeviceTest {
             instrumentation.uiAutomation.grantRuntimePermission(app.packageName, AnkiDroid.PERMISSION)
             runBlocking { log("mazos de Anki: ${anki.decks()}") }
         }.onFailure { log("AnkiDroid no está listo: $it") }.isSuccess
-        container.settings.update { it.copy(chatVoice = true, chatReadsAnswers = true, ankiDeck = null, aiVariant = null) }
+        container.settings.update { it.copy(chatVoice = true, chatAiVoice = false, chatTense = Tense.PRESENT_SIMPLE, ankiDeck = null, aiVariant = null) }
         queue += listOf("reservation")
 
         screen.setContent { ParlaTheme { AppNavigation(container) } }
         shot("20-inicio")
         screen.onNodeWithText("Conversación con IA").performClick()
-        waitFor("¿De qué quieres hablar?")
+        waitFor("Diálogo del usuario")
+        shot("20-opciones")
         // Solo está la ligera: al elegir la completa se ofrece descargarla y la conversación sigue con la ligera.
         val form = screen.onNode(hasScrollToNodeAction())
         form.performScrollToNode(hasText("IA completa"))
@@ -303,6 +316,12 @@ class DeviceTest {
         assertEquals(AiVariant.LIGHT, container.ai.state().active)
         form.performScrollToNode(hasText("Comida"))
         screen.onNodeWithText("Comida").performClick()
+        form.performScrollToNode(hasText("Ejemplo", substring = true))
+        screen.onNodeWithText("Present Simple").performClick()
+        waitFor("Present Continuous")
+        shot("21-tiempos")
+        screen.onNodeWithText("Past Simple").performClick()
+        waitFor("did + verbo")
         shot("21-tema")
         screen.onNodeWithText("Empezar conversación").performClick()
         val start = System.currentTimeMillis()
@@ -313,6 +332,13 @@ class DeviceTest {
         memory("con la IA")
         log("la IA saludó en ${System.currentTimeMillis() - start} ms")
         shot("22-saludo")
+        val hello = runBlocking { container.chats.messages(container.chats.chats().first().first().id).single().text }
+        assertTrue("pregunta en pasado: $hello", Tense.PAST_SIMPLE.openers.any { it in hello })
+        // Traducir todo el mensaje, al lado de reproducir
+        screen.onNodeWithContentDescription("Traducir mensaje").performClick()
+        waitFor("¿")
+        shot("22-traducido")
+        screen.onNodeWithContentDescription("Ocultar traducción").performClick()
         screen.onNodeWithText("Hablar").performClick()
         waitFor("Entendí")
         shot("23-confirmar")
@@ -359,11 +385,104 @@ class DeviceTest {
         shot("29-texto")
         // Al volver, la conversación sigue guardada
         screen.onNodeWithContentDescription("Volver").performClick()
-        waitFor("Continuar una conversación")
+        screen.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Continuar una conversación"))
         shot("30-guardada")
         runBlocking {
             val chat = container.chats.chats().first().first()
             container.chats.messages(chat.id).forEach { log("chat ${if (it.fromAi) "IA" else "YO"}: ${it.text}") }
         }
+        // Con la IA por audio, el texto queda oculto hasta pedirlo
+        container.settings.update { it.copy(chatAiVoice = true) }
+        screen.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Comida") and hasText("Past Simple"))
+        screen.onAllNodes(hasText("Comida") and hasText("Past Simple")).onFirst().performClick()
+        waitFor("Mostrar texto")
+        assertEquals(0, screen.onAllNodesWithText(hello).fetchSemanticsNodes().size)
+        shot("32-audio")
+        screen.onAllNodesWithText("Mostrar texto").onLast().performClick()
+        shot("32-audio-texto")
+    }
+
+    @Test fun quickDialogue() {
+        container.settings.update { it.copy(quickVoice = true, quickAiVoice = true, aiVariant = null) }
+        queue += listOf("car", "bus")
+        screen.setContent { ParlaTheme { AppNavigation(container) } }
+        screen.onNodeWithText("Diálogo rápido con IA").performClick()
+        waitFor("Elige una lista de palabras")
+        shot("40-opciones")
+        val form = screen.onNode(hasScrollToNodeAction())
+        form.performScrollToNode(hasText("Construcción"))
+        screen.onNodeWithText("Construcción").performClick()
+        waitFor("Empezar con 10 palabras")
+        shot("41-lista")
+        screen.onNode(hasSetTextAction()).performTextReplacement("bridge - puente\nusually")
+        waitFor("Empezar con 2 palabras")
+        val start = System.currentTimeMillis()
+        screen.onNodeWithText("Empezar con 2 palabras").performClick()
+        // Por voz: muestra lo que entendió, pide confirmar y no deja seguir sin la nota mínima
+        waitFor("Entendí:")
+        log("oración, lectura y voz en ${System.currentTimeMillis() - start} ms")
+        screen.onNodeWithText("go to work by car", substring = true).assertIsDisplayed()
+        shot("42-confirmar")
+        screen.onNodeWithText("Enviar").performClick()
+        waitFor("Todavía no")
+        screen.onNodeWithText("Siguiente").assertIsNotEnabled()
+        shot("43-rechazada")
+        screen.onNodeWithText("Ver detalles").performClick()
+        waitFor("Ocultar detalles")
+        shot("43-detalles")
+        screen.onNodeWithContentDescription("Volver").performClick()
+        waitFor("¿Salir de la práctica?")
+        screen.onNodeWithText("Salir").performClick()
+
+        // Por texto, con la lista que quedó guardada
+        waitFor("Empezar con 2 palabras")
+        form.performScrollToIndex(0)
+        screen.onAllNodesWithText("Texto").onFirst().performClick()
+        form.performScrollToNode(hasText("Diálogo del usuario"))
+        screen.onAllNodesWithText("Texto").onLast().performClick()
+        assertFalse(container.settings.settings.value.let { it.quickVoice || it.quickAiVoice })
+        form.performScrollToNode(hasText("Tus listas"))
+        shot("44-guardada")
+        screen.onNodeWithText("Empezar con 2 palabras").performClick()
+        fun sentence(word: String): String {
+            waitFor("Escribe la oración en inglés")
+            val all = screen.onAllNodesWithText(word, substring = true, ignoreCase = true).fetchSemanticsNodes().flatMap { it.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() } }.map { it.text }
+            return all.first { it.count { c -> c == ' ' } >= 3 }.also { log("oración con «$word»: $it") }
+        }
+        fun reply(text: String) {
+            screen.onNode(hasSetTextAction()).performTextReplacement(text)
+            screen.onNodeWithText("Listo").performClick()
+            waitFor("Vas a enviar:")
+        }
+        val first = sentence("bridge")
+        shot("45-escribir")
+        reply("I like pizza")
+        screen.onNodeWithText("Corregir").performClick()
+        waitFor("Escribe la oración en inglés")
+        reply(first.lowercase().trimEnd('.'))
+        shot("46-confirmar")
+        screen.onNodeWithText("Enviar").performClick()
+        waitFor("¡Aceptada!")
+        shot("47-aceptada")
+        screen.onNodeWithText("Siguiente").assertIsEnabled().performClick()
+        waitFor("Palabra 2 de 2")
+        val second = sentence("usually")
+        reply("This is another thing"); screen.onNodeWithText("Enviar").performClick()
+        waitFor("Todavía no")
+        screen.onNodeWithText("Siguiente").assertIsNotEnabled()
+        shot("48-rechazada")
+        screen.onNodeWithText("Intentar de nuevo").performClick()
+        waitFor("Escribe la oración en inglés")
+        reply(second); screen.onNodeWithText("Enviar").performClick()
+        waitFor("Ver resumen")
+        screen.onNodeWithText("Ver resumen").performClick()
+        waitFor("¡Práctica completada!")
+        shot("49-resumen")
+        screen.onNodeWithContentDescription("Volver").performClick()
+        screen.onNodeWithContentDescription("Volver").performClick()
+        screen.onNodeWithContentDescription("Progreso").performClick()
+        waitFor("Historial")
+        screen.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Diálogo rápido con IA"))
+        shot("50-progreso")
     }
 }

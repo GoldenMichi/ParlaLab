@@ -8,9 +8,10 @@ import com.parlalab.core.model.*
  */
 object AcceptancePolicy {
 
-    fun roleplay(text: TextComparison, pronunciation: PronunciationResult, limits: Thresholds): Decision = decide {
+    /** [pronunciation] es null si la respuesta se escribió. */
+    fun roleplay(text: TextComparison, pronunciation: PronunciationResult?, limits: Thresholds): Decision = decide {
         if (text.score < limits.textMatch) add(RejectReason.TEXT_DIFFERENT)
-        if (pronunciation.overall < limits.pronunciation) add(RejectReason.PRONUNCIATION_LOW)
+        if (pronunciation != null && pronunciation.overall < limits.pronunciation) add(RejectReason.PRONUNCIATION_LOW)
     }
 
     /** Un dato contradictorio rechaza la respuesta aunque la similitud sea alta. */

@@ -19,7 +19,9 @@ data class SessionRecord(
 
 data class AttemptRecord(
     val sessionId: Long, val itemIndex: Int, val prompt: String, val reference: String, val recognized: String,
-    val accepted: Boolean, val attempt: Int, val contentScore: Int, val pronunciation: Int, val fluency: Int,
+    val accepted: Boolean, val attempt: Int, val contentScore: Int,
+    /** null si la respuesta se escribió. */
+    val pronunciation: Int?, val fluency: Int?,
     val createdAt: Long
 )
 
@@ -46,7 +48,7 @@ object StatsCalculator {
             conversations = sessions.count { it.mode == PracticeMode.ROLEPLAY && it.id in practiced },
             questionsAnswered = byItem.count { (key, list) -> ids[key.first]?.mode == PracticeMode.QUESTION_ANSWER && list.any { it.accepted } },
             acceptedPercent = percent(tries.count { it.accepted }, tries.size),
-            averagePronunciation = tries.map { it.pronunciation }.averageOrZero(),
+            averagePronunciation = tries.mapNotNull { it.pronunciation }.averageOrZero(),
             averageAttempts = if (byItem.isEmpty()) 0.0 else (10.0 * tries.size / byItem.size).roundToInt() / 10.0,
             totalMs = sessions.sumOf { it.activeMs },
             difficultWords = words.filter { it.sessionId in ids }.groupBy { it.word.lowercase() }
@@ -55,8 +57,8 @@ object StatsCalculator {
             difficultSounds = words.filter { it.sessionId in ids }.flatMap { it.sounds }.groupingBy { it }.eachCount()
                 .toList().sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first }).take(8),
             evolution = sessions.sortedBy { it.startedAt }.mapNotNull { s ->
-                val own = tries.filter { it.sessionId == s.id }
-                if (own.isEmpty()) null else FluencyPoint(s.id, s.startedAt, own.map { it.fluency }.averageOrZero(), own.map { it.pronunciation }.averageOrZero())
+                val own = tries.filter { it.sessionId == s.id && it.pronunciation != null }
+                if (own.isEmpty()) null else FluencyPoint(s.id, s.startedAt, own.mapNotNull { it.fluency }.averageOrZero(), own.mapNotNull { it.pronunciation }.averageOrZero())
             }
         )
     }

@@ -19,11 +19,11 @@ class ProgressRepository(private val dao: PracticeDao) : ProgressManager {
                 sessionId = sessionId, itemIndex = itemIndex, prompt = prompt, reference = feedback.reference,
                 recognized = feedback.recognized, accepted = feedback.decision.accepted, attempt = feedback.attempt,
                 contentScore = feedback.contentScore,
-                pronunciation = p.overall, accuracy = p.accuracy, fluency = p.fluency, completeness = p.completeness,
-                prosody = p.prosody, createdAt = System.currentTimeMillis()
+                pronunciation = p?.overall ?: WRITTEN, accuracy = p?.accuracy ?: WRITTEN, fluency = p?.fluency ?: WRITTEN, completeness = p?.completeness ?: WRITTEN,
+                prosody = p?.prosody, createdAt = System.currentTimeMillis()
             )
         )
-        dao.insertWords(p.difficultWords.map { WordEntity(sessionId = sessionId, word = it.word, score = it.score, sounds = StatsCalculator.soundsOf(it).joinToString("|")) })
+        dao.insertWords(p?.difficultWords.orEmpty().map { WordEntity(sessionId = sessionId, word = it.word, score = it.score, sounds = StatsCalculator.soundsOf(it).joinToString("|")) })
     }
 
     override suspend fun finishSession(sessionId: Long, activeMs: Long, completed: Boolean) =
@@ -33,7 +33,7 @@ class ProgressRepository(private val dao: PracticeDao) : ProgressManager {
         list.map { SessionRecord(it.id, PracticeMode.valueOf(it.mode), it.title, it.startedAt, it.activeMs, it.completed, it.totalItems) }
     }
     val attempts: Flow<List<AttemptRecord>> = dao.attempts().map { list ->
-        list.map { AttemptRecord(it.sessionId, it.itemIndex, it.prompt, it.reference, it.recognized, it.accepted, it.attempt, it.contentScore, it.pronunciation, it.fluency, it.createdAt) }
+        list.map { AttemptRecord(it.sessionId, it.itemIndex, it.prompt, it.reference, it.recognized, it.accepted, it.attempt, it.contentScore, it.pronunciation.takeIf { n -> n != WRITTEN }, it.fluency.takeIf { n -> n != WRITTEN }, it.createdAt) }
     }
     val words: Flow<List<WordRecord>> = dao.words().map { list ->
         list.map { w -> WordRecord(w.sessionId, w.word, w.score, w.sounds.split('|').filter { it.isNotEmpty() }) }
@@ -45,4 +45,6 @@ class ProgressRepository(private val dao: PracticeDao) : ProgressManager {
     suspend fun deleteMaterial(id: Long) = dao.deleteMaterial(id)
     suspend fun saveMaterial(id: Long?, mode: PracticeMode, title: String, text: String): Long =
         dao.saveMaterial(MaterialEntity(id ?: 0, mode.name, title, text, System.currentTimeMillis()))
+
+    private companion object { const val WRITTEN = -1 }
 }

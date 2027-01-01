@@ -59,7 +59,7 @@ class SentenceWriter(private val model: suspend () -> ChatModel, private val bas
     /** Una oración entera, ni muy corta ni muy larga, sin cifras ni signos que estorben al repetirla. */
     internal suspend fun isGood(sentence: String, word: String): Boolean {
         val words = tokens(sentence)
-        return words.size in 4..14 && sentence.last() in ".!?" && sentence.all { it.isLetter() || it in " ',.!?-" } && uses(words, word)
+        return words.size in 4..14 && words.zipWithNext().none { (a, b) -> a == b } && sentence.last() in ".!?" && sentence.all { it.isLetter() || it in " ',.!?-" } && uses(words, word)
     }
 
     /** La palabra puede estar conjugada o en plural; una expresión, separada: «gets along well with». */

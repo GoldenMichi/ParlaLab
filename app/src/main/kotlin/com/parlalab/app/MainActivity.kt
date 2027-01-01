@@ -36,6 +36,8 @@ private object Routes {
     const val QA_PRACTICE = "qa/practice"
     const val CHAT = "chat"
     const val CHAT_ROOM = "chat/{id}"
+    const val QUICK = "quick"
+    const val QUICK_PRACTICE = "quick/practice"
     const val STATS = "stats"
     const val SETTINGS = "settings"
 }
@@ -47,6 +49,7 @@ internal fun AppNavigation(container: AppContainer, nav: NavHostController = rem
         composable(Routes.HOME) {
             HomeScreen(
                 onRoleplay = { nav.navigate(Routes.ROLEPLAY) }, onQa = { nav.navigate(Routes.QA) }, onChat = { nav.navigate(Routes.CHAT) },
+                onQuick = { nav.navigate(Routes.QUICK) },
                 onStats = { nav.navigate(Routes.STATS) }, onSettings = { nav.navigate(Routes.SETTINGS) }
             )
         }
@@ -67,6 +70,12 @@ internal fun AppNavigation(container: AppContainer, nav: NavHostController = rem
         }
         composable(Routes.CHAT_ROOM, arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
             ChatScreen(viewModel { ChatViewModel(container, entry.arguments!!.getLong("id")) }, back)
+        }
+        composable(Routes.QUICK) {
+            QuickSetupScreen(viewModel { QuickSetupViewModel(container) }, back) { nav.navigate(Routes.QUICK_PRACTICE) }
+        }
+        composable(Routes.QUICK_PRACTICE) {
+            QuickPracticeScreen(viewModel { QuickViewModel(container) }, viewModel { DrillViewModel(container) }, back)
         }
         composable(Routes.STATS) { StatsScreen(viewModel { StatsViewModel(container) }, viewModel { DrillViewModel(container) }, back) }
         composable(Routes.SETTINGS) { SettingsScreen(viewModel { SettingsViewModel(container) }, back) }

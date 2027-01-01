@@ -12,9 +12,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,6 +31,8 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.parlalab.app.R
@@ -37,6 +42,7 @@ import com.parlalab.core.model.*
 import com.parlalab.core.practice.Phase
 import com.parlalab.core.practice.PracticeController
 import com.parlalab.core.practice.PracticeView
+import com.parlalab.core.practice.QuickDialogueController
 import com.parlalab.core.speech.Problem
 
 /** Texto con el fragmento que suena resaltado. Con [upTo], lo que aún no se oyó no se muestra. */
@@ -53,23 +59,31 @@ fun spokenText(text: String, spoken: IntRange?, highlight: Color, upTo: Int = te
 fun ControlBar(view: PracticeView, controller: PracticeController<*>, speed: Speed, onSpeed: (Speed) -> Unit, repeatLabel: String, canHearReference: Boolean) =
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Con un resultado recién salido, el veredicto y la nota están en la hoja de arriba.
-            val settled = view.phase == Phase.ACCEPTED || view.phase == Phase.REJECTED
+            val settled = view.phase in listOf(Phase.ACCEPTED, Phase.REJECTED, Phase.WRITING, Phase.CONFIRMING)
+            val busy = view.phase in listOf(Phase.PROCESSING, Phase.PREPARING, Phase.CONFIRMING)
+            val quick = controller as? QuickDialogueController
             if (!settled || view.paused || view.problem != null) StatusLine(view)
             when {
                 view.paused -> Button(onClick = controller::resume, Modifier.fillMaxWidth()) { Text("Continuar") }
                 view.problem != null -> ProblemActions(view, controller)
                 view.phase == Phase.RECORDING -> Button(onClick = controller::finishSpeaking, Modifier.fillMaxWidth()) { Text("Terminé de hablar") }
-                view.phase == Phase.REJECTED -> Button(onClick = controller::retry, Modifier.fillMaxWidth()) {
-                    AppIcon(R.drawable.ic_mic, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text("Intentar de nuevo")
+                quick != null && view.phase == Phase.WRITING -> WriteAnswer(view, quick)
+                quick != null && view.phase == Phase.CONFIRMING -> ConfirmAnswer(view, quick)
+                view.phase == Phase.REJECTED -> {
+                    Button(onClick = controller::retry, Modifier.fillMaxWidth()) {
+                        AppIcon(if (quick?.config?.spokenByUser == false) R.drawable.ic_keyboard else R.drawable.ic_mic, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text("Intentar de nuevo")
+                    }
+                    // Se ve, pero no se puede usar hasta alcanzar la nota mínima
+                    if (quick != null) OutlinedButton(onClick = {}, Modifier.fillMaxWidth(), enabled = false) { Text("Siguiente") }
                 }
                 view.phase == Phase.ACCEPTED -> Button(onClick = controller::next, Modifier.fillMaxWidth()) { Text(if (view.index + 1 < view.total) "Siguiente" else "Ver resumen") }
             }
             if (!view.paused) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                TextButton(onClick = controller::repeatPrompt, enabled = view.phase != Phase.PROCESSING) { AppIcon(R.drawable.ic_repeat, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(repeatLabel) }
+                TextButton(onClick = controller::repeatPrompt, enabled = !busy) { AppIcon(R.drawable.ic_repeat, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(repeatLabel) }
                 if (canHearReference) TextButton(onClick = controller::listenReference, enabled = view.phase != Phase.PROCESSING && view.phase != Phase.PLAYING) {
                     AppIcon(R.drawable.ic_volume, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text("Modelo")
                 }
@@ -78,11 +92,40 @@ fun ControlBar(view: PracticeView, controller: PracticeController<*>, speed: Spe
         }
     }
 
+/** El borrador se conserva al corregirlo o reintentar, hasta la palabra siguiente. */
+@Composable
+private fun WriteAnswer(view: PracticeView, controller: QuickDialogueController) {
+    var text by rememberSaveable(view.index) { mutableStateOf("") }
+    OutlinedTextField(
+        text, { text = it }, Modifier.fillMaxWidth(), label = { Text("Escribe la oración en inglés") }, maxLines = 4,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { controller.finishWriting(text) })
+    )
+    Button(onClick = { controller.finishWriting(text) }, Modifier.fillMaxWidth(), enabled = text.isNotBlank()) { Text("Listo") }
+}
+
+@Composable
+private fun ConfirmAnswer(view: PracticeView, controller: QuickDialogueController) {
+    val voice = controller.config.spokenByUser
+    Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+        Hint(if (voice) "Entendí:" else "Vas a enviar:")
+        Text(view.heard, style = MaterialTheme.typography.titleMedium)
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = controller::correct, Modifier.weight(1f)) {
+            AppIcon(if (voice) R.drawable.ic_mic else R.drawable.ic_keyboard, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(if (voice) "Repetir" else "Corregir")
+        }
+        Button(onClick = controller::confirm, Modifier.weight(1f)) {
+            AppIcon(R.drawable.ic_send, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Enviar")
+        }
+    }
+}
+
 @Composable
 private fun SpeedMenu(speed: Speed, onSpeed: (Speed) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { open = true }) { Text("${speed.factor}x", Modifier.semantics { contentDescription = "Velocidad ${speed.label}" }) }
+        TextButton(onClick = { open = true }) { Text(speed.label, Modifier.semantics { contentDescription = "Velocidad ${speed.label}" }) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Speed.entries.forEach { DropdownMenuItem(text = { Text(it.label) }, onClick = { open = false; onSpeed(it) }) }
         }
@@ -99,6 +142,9 @@ private fun StatusLine(view: PracticeView) {
             Phase.PLAYING -> "Escucha"
             Phase.RECORDING -> if (view.micOpen) "Habla ahora" else "Prepárate para hablar"
             Phase.PROCESSING -> "Evaluando tu voz…"
+            Phase.PREPARING -> "La IA escribe la oración…"
+            Phase.WRITING -> "Escribe la oración"
+            Phase.CONFIRMING -> "Confirma tu respuesta"
             Phase.ACCEPTED -> "¡Aceptada!"
             Phase.REJECTED -> "Todavía no"
             Phase.FINISHED -> "Práctica terminada"
@@ -111,7 +157,7 @@ private fun StatusLine(view: PracticeView) {
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (view.micOpen && !view.paused && view.problem == null) MicLevel(view.micLevel)
-        if (view.phase == Phase.PROCESSING && !view.paused) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        if ((view.phase == Phase.PROCESSING || view.phase == Phase.PREPARING) && !view.paused && view.problem == null) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
         Text(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = color, style = MaterialTheme.typography.titleMedium)
     }
 }
@@ -129,6 +175,7 @@ fun problemText(problem: Problem, detail: String?): String = when (problem) {
     Problem.NOT_UNDERSTOOD -> "No se entendió lo que dijiste. Habla un poco más claro."
     Problem.RECOGNITION_FAILED -> "Falló el reconocimiento de voz. ${detail.orEmpty()}".trim()
     Problem.AUDIO_INTERRUPTED -> detail ?: "Una llamada u otra app interrumpió el audio."
+    Problem.AI_FAILED -> "La IA no pudo escribir una oración con esta palabra. Revisa que esté en inglés o reintenta."
     Problem.PLAYBACK_FAILED -> detail ?: "No se pudo reproducir el audio."
 }
 
@@ -157,7 +204,7 @@ private fun openAppSettings(context: Context) =
     context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
 
 internal fun reasonText(reason: RejectReason): String = when (reason) {
-    RejectReason.TEXT_DIFFERENT -> "Lo que dijiste no coincide con la frase."
+    RejectReason.TEXT_DIFFERENT -> "Tu respuesta no coincide con la frase."
     RejectReason.MEANING_DIFFERENT -> "Tu respuesta cambia el significado."
     RejectReason.MEANING_TOO_FAR -> "A tu respuesta le falta información."
     RejectReason.PRONUNCIATION_LOW -> "La idea llega, pero la pronunciación no alcanza el mínimo."
@@ -219,8 +266,7 @@ private fun ScoreHeader(title: String, score: Int) = Row(Modifier.fillMaxWidth()
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PronunciationPanel(feedback: Feedback, controller: PracticeController<*>, canCompare: Boolean, color: Color, onWord: (WordResult) -> Unit) = Panel(color = color) {
-    val p = feedback.pronunciation
+internal fun PronunciationPanel(p: PronunciationResult, controller: PracticeController<*>, canCompare: Boolean, color: Color, onWord: (WordResult) -> Unit) = Panel(color = color) {
     ScoreHeader("Pronunciación", p.overall)
     ScoreBar("Precisión", p.accuracy)
     ScoreBar("Fluidez", p.fluency)

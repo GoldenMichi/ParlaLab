@@ -121,7 +121,7 @@ private fun QuestionCards(config: QaConfig, view: PracticeView, reveal: Boolean)
 private fun androidx.compose.ui.text.AnnotatedString.ifBlankSpace() = if (text.isEmpty()) androidx.compose.ui.text.AnnotatedString(" ") else this
 
 @Composable
-private fun PracticeScaffold(
+internal fun PracticeScaffold(
     title: String, model: PracticeViewModel<*>, controller: PracticeController<*>, view: PracticeView, drill: DrillViewModel, onExit: () -> Unit,
     repeatLabel: String, canHearReference: Boolean, options: ResultOptions, main: @Composable () -> Unit
 ) {
@@ -185,7 +185,8 @@ private fun SummaryList(view: PracticeView, padding: PaddingValues, onExit: () -
             if (done.isNotEmpty()) {
                 val tries = done.sumOf { it.attempts }
                 Text("${done.size} intervenciones aceptadas en $tries intentos.")
-                Text("Pronunciación media: ${done.map { it.pronunciation }.average().toInt()}")
+                val sounds = done.mapNotNull { it.pronunciation }
+                if (sounds.isNotEmpty()) Text("Pronunciación media: ${sounds.average().toInt()}")
             }
         }
     }
@@ -196,11 +197,11 @@ private fun SummaryList(view: PracticeView, padding: PaddingValues, onExit: () -
             if (entry.prompt != entry.reference) Text(entry.prompt, color = meaning.question, style = MaterialTheme.typography.titleSmall)
             Hint("Referencia"); Text(entry.reference, color = meaning.answer)
             Hint("Tú"); Text(entry.recognized)
-            Hint("Contenido ${entry.contentScore} · Pronunciación ${entry.pronunciation} · ${if (entry.attempts == 1) "1 intento" else "${entry.attempts} intentos"}")
+            Hint("Contenido ${entry.contentScore} · ${entry.pronunciation?.let { "Pronunciación $it · " }.orEmpty()}${if (entry.attempts == 1) "1 intento" else "${entry.attempts} intentos"}")
         }
     }
     item { Button(onClick = onExit, Modifier.fillMaxWidth()) { Text("Terminar") } }
 }
 
 @Composable
-private fun Expired(onExit: () -> Unit) = LaunchedEffect(Unit) { onExit() }
+internal fun Expired(onExit: () -> Unit) = LaunchedEffect(Unit) { onExit() }

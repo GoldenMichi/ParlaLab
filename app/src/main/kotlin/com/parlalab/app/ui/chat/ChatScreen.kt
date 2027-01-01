@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -35,6 +36,7 @@ fun ChatScreen(model: ChatViewModel, onBack: () -> Unit) {
     val topic by model.topic.collectAsStateWithLifecycle()
     val controller by model.controller.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
+    val tense by model.tense.collectAsStateWithLifecycle()
     val chat = controller ?: return Screen(topic, onBack) { }
     val view by chat.view.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { chat.silence() }
@@ -46,34 +48,64 @@ fun ChatScreen(model: ChatViewModel, onBack: () -> Unit) {
             else IconButton(onClick = { model.setVoice(true) }) { AppIcon(R.drawable.ic_mic, "Responder por voz") }
         },
         bottomBar = { Composer(view, chat, voice = settings.chatVoice) }
-    ) { padding -> Messages(view, chat, model, padding) }
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            tense?.let { TenseStrip(it) }
+            Messages(view, chat, model, hideAi = settings.chatAiVoice)
+        }
+    }
 
     MeaningDialog(model, chat, view)
     CardDialog(model)
 }
 
+/** El tiempo que se practica, siempre a la vista. */
 @Composable
-private fun Messages(view: ChatView, chat: ChatController, model: ChatViewModel, padding: PaddingValues) {
+private fun TenseStrip(tense: Tense) = Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.secondaryContainer) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Text("${tense.label} · ${tense.form}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
+    }
+}
+
+/** Con [hideAi], los mensajes de la IA son de audio y su texto solo aparece si se pide. */
+@Composable
+private fun Messages(view: ChatView, chat: ChatController, model: ChatViewModel, hideAi: Boolean) {
     val list = rememberLazyListState()
+    val translations by model.translations.collectAsStateWithLifecycle()
+    val revealed by model.revealed.collectAsStateWithLifecycle()
     val count = view.messages.size + if (view.answering != null || view.aiFailed) 1 else 0
     // Sigue el final mientras la IA escribe.
     LaunchedEffect(count, view.answering?.length?.div(30)) { if (count > 0) list.animateScrollToItem(count - 1, Int.MAX_VALUE / 2) }
 
+    // La traducción del último mensaje queda por debajo del borde si no se baja.
+    val lastTranslation = view.messages.lastOrNull()?.let { translations[it.id] }
+    LaunchedEffect(lastTranslation) { if (lastTranslation != null && count > 0) list.animateScrollToItem(count - 1, Int.MAX_VALUE / 2) }
+
     LazyColumn(
-        Modifier.fillMaxSize().padding(padding), state = list, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
+        Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         items(view.messages, key = { it.id }) { message ->
             val playing = view.playing?.takeIf { it.messageId == message.id }
             Bubble(message.fromAi) {
-                SelectableText(message.text, playing?.spoken, meaning.question, MaterialTheme.typography.bodyLarge) { action, selection ->
+                if (hideAi && message.fromAi && message.id !in revealed) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Mensaje de audio", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { model.reveal(message.id) }) { Text("Mostrar texto") }
+                } else SelectableText(message.text, playing?.spoken, meaning.question, MaterialTheme.typography.bodyLarge) { action, selection ->
                     when (action) {
                         TextAction.PLAY -> chat.playText(selection)
                         TextAction.MEANING -> model.explain(selection, message.text)
                         TextAction.ANKI -> model.makeCard(selection, message.text)
                     }
                 }
-                IconButton(onClick = { chat.play(message.id) }, Modifier.align(Alignment.End).size(40.dp)) {
-                    if (playing != null) AppIcon(R.drawable.ic_pause, "Detener") else AppIcon(R.drawable.ic_volume, "Reproducir mensaje")
+                val translation = translations[message.id]
+                if (translation != null) Translated(translation)
+                Row(Modifier.align(Alignment.End)) {
+                    IconButton(onClick = { model.translate(message) }, Modifier.size(40.dp)) {
+                        AppIcon(R.drawable.ic_translate, if (translation?.failed == false) "Ocultar traducción" else "Traducir mensaje", tint = if (translation != null) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+                    }
+                    IconButton(onClick = { chat.play(message.id) }, Modifier.size(40.dp)) {
+                        if (playing != null) AppIcon(R.drawable.ic_pause, "Detener") else AppIcon(R.drawable.ic_volume, "Reproducir mensaje")
+                    }
                 }
             }
         }
@@ -81,10 +113,10 @@ private fun Messages(view: ChatView, chat: ChatController, model: ChatViewModel,
             Bubble(fromAi = true) {
                 val text = view.answering.orEmpty()
                 val loading by model.loading.collectAsStateWithLifecycle(null)
-                if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.bodyLarge)
+                if (text.isNotEmpty() && !hideAi) Text(text, style = MaterialTheme.typography.bodyLarge)
                 else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Hint(loading?.let { "Abriendo la IA… ${(it * 100).toInt()} %" } ?: "Escribiendo…")
+                    Hint(loading?.let { "Abriendo la IA… ${(it * 100).toInt()} %" } ?: if (hideAi && text.isNotEmpty()) "Hablando…" else "Escribiendo…")
                 }
             }
         }
@@ -94,6 +126,16 @@ private fun Messages(view: ChatView, chat: ChatController, model: ChatViewModel,
                 Button(onClick = chat::retryAnswer) { Text("Reintentar") }
             }
         }
+    }
+}
+
+@Composable
+private fun Translated(translation: Translation) = Column(Modifier.padding(top = 8.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    when {
+        translation.failed -> Hint("No se pudo traducir. Toca otra vez para reintentar.")
+        translation.text == null -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+        else -> Text(translation.text, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
     }
 }
 

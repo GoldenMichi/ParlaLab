@@ -302,7 +302,7 @@ private fun EditCard(title: String, onDelete: () -> Unit, content: @Composable C
 }
 
 @Composable
-private fun MaterialRow(material: MaterialEntity, onOpen: () -> Unit, onDelete: () -> Unit) {
+internal fun MaterialRow(material: MaterialEntity, onOpen: () -> Unit, onDelete: () -> Unit) {
     var confirming by remember { mutableStateOf(false) }
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {

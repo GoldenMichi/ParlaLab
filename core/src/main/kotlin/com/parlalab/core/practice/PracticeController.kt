@@ -10,13 +10,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** Lo que la pantalla necesita saber; el detalle interno está en la máquina de estados. */
-enum class Phase { READY, PLAYING, WAITING, RECORDING, PROCESSING, ACCEPTED, REJECTED, FINISHED }
+enum class Phase {
+    READY, PLAYING, WAITING, RECORDING, PROCESSING, ACCEPTED, REJECTED, FINISHED,
+    /** Solo en el diálogo rápido: la IA escribe la oración, el usuario escribe, y confirma lo que se envía. */
+    PREPARING, WRITING, CONFIRMING
+}
 
 enum class SpokenPart { PROMPT, ANSWER }
 
 data class ItemSummary(
     val prompt: String, val reference: String, val recognized: String, val attempts: Int,
-    val contentScore: Int, val pronunciation: Int, val difficultWords: List<String>
+    val contentScore: Int, val pronunciation: Int?, val difficultWords: List<String>
 )
 
 data class PracticeView(
@@ -37,6 +41,8 @@ data class PracticeView(
     val micLevel: Float = 0f,
     /** true desde que el micrófono captura de verdad: antes no conviene decir «habla». */
     val micOpen: Boolean = false,
+    /** Respuesta pendiente de confirmar. */
+    val heard: String = "",
     val feedback: Feedback? = null,
     val summary: List<ItemSummary> = emptyList()
 )
@@ -70,7 +76,7 @@ abstract class PracticeController<S : Enum<S>>(
     var settings: PracticeSettings = settings
         private set
 
-    private val _view = MutableStateFlow(PracticeView())
+    protected val _view = MutableStateFlow(PracticeView())
     val view: StateFlow<PracticeView> = _view.asStateFlow()
 
     private var job: Job? = null
@@ -175,9 +181,9 @@ abstract class PracticeController<S : Enum<S>>(
 
     fun finishSpeaking() = kit.recorder.finish()
 
-    fun repeatPrompt() {
+    open fun repeatPrompt() {
         val v = _view.value
-        if (v.paused || v.phase == Phase.FINISHED || v.phase == Phase.READY || v.phase == Phase.PROCESSING) return
+        if (v.paused || v.phase in listOf(Phase.FINISHED, Phase.READY, Phase.PROCESSING, Phase.PREPARING, Phase.CONFIRMING)) return
         _view.update { it.copy(problem = null, problemDetail = null) }
         when (v.phase) {
             Phase.ACCEPTED, Phase.REJECTED -> run { replayPrompt() }
@@ -206,7 +212,7 @@ abstract class PracticeController<S : Enum<S>>(
                 else -> kit.tts.speak(feedback.reference, voice, settings.speed)
             }
             delay(250)
-            playMine(feedback.audioPath, word)
+            feedback.audioPath?.let { playMine(it, word) }
         }
     }
 
@@ -267,19 +273,22 @@ abstract class PracticeController<S : Enum<S>>(
 
     protected val nextAttempt: Int get() = _view.value.attempts + 1
 
+    /** Lo que sigue a una grabación. También al retomar o reintentar con la que ya existe. */
+    protected open suspend fun finishTurn(recording: Recording): Boolean = finishTurn { evaluate(recording) }
+
     /** Evalúa y publica el resultado. Devuelve true si el turno se aceptó y ya se avanzó con elementos por delante. */
-    protected suspend fun finishTurn(recording: Recording): Boolean {
+    protected suspend fun finishTurn(evaluate: suspend () -> Feedback): Boolean {
         accepted = false
         _view.update { it.copy(phase = Phase.PROCESSING) }
-        val feedback = evaluate(recording)
+        val feedback = evaluate()
         pending = null
         feedbackIndex = index
         accepted = feedback.decision.accepted
         val summary = _view.value.summary.toMutableList()
         if (accepted) summary += ItemSummary(
             prompt(index), feedback.reference, feedback.recognized, feedback.attempt,
-            feedback.contentScore, feedback.pronunciation.overall,
-            feedback.pronunciation.difficultWords.map { it.word }.distinct()
+            feedback.contentScore, feedback.pronunciation?.overall,
+            feedback.pronunciation?.difficultWords.orEmpty().map { it.word }.distinct()
         )
         _view.update {
             it.copy(
@@ -312,7 +321,7 @@ abstract class PracticeController<S : Enum<S>>(
 
     // ---- Interno ----
 
-    private suspend fun continueWith(advanced: Boolean) { if (advanced) loop() }
+    protected suspend fun continueWith(advanced: Boolean) { if (advanced) loop() }
 
     private suspend fun playMine(path: String, word: WordResult?) {
         if (word == null || word.durationMs == 0L) kit.clips.play(path)
@@ -334,7 +343,7 @@ abstract class PracticeController<S : Enum<S>>(
         }
     }
 
-    private fun run(block: suspend () -> Unit) {
+    protected fun run(block: suspend () -> Unit) {
         val previous = job
         previous?.cancel()
         job = scope.launch {
@@ -357,7 +366,7 @@ abstract class PracticeController<S : Enum<S>>(
         if (!problem.keepsRecording) pending = null
         _view.update {
             val settled = it.phase == Phase.ACCEPTED || it.phase == Phase.REJECTED || it.phase == Phase.PLAYING
-            it.copy(phase = if (settled) it.phase else Phase.WAITING, problem = problem, problemDetail = detail, spoken = null, micLevel = 0f)
+            it.copy(phase = if (settled) it.phase else Phase.WAITING, heard = "", problem = problem, problemDetail = detail, spoken = null, micLevel = 0f)
         }
     }
 

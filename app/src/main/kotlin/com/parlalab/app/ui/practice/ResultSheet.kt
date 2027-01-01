@@ -46,6 +46,8 @@ import kotlinx.coroutines.launch
 /** [revealText] es false cuando la respuesta de referencia sigue oculta hasta el final. */
 class ResultOptions(
     val showRecognized: Boolean, val revealText: Boolean = true,
+    /** Nota mínima para seguir, si conviene recordarla. */
+    val minimum: String? = null,
     val alternativeAdded: Boolean = false, val onAlternative: (() -> Unit)? = null
 )
 
@@ -172,12 +174,16 @@ private fun ResultDetails(feedback: Feedback, controller: PracticeController<*>,
         val reasons = feedback.decision.reasons
         Panel(color = panel) {
             Text(if (feedback.attempt == 1) "Primer intento" else "Intento ${feedback.attempt}", style = MaterialTheme.typography.titleMedium)
-            if (reasons.isEmpty()) Text("Contenido y pronunciación alcanzan el mínimo.")
+            val sound = feedback.pronunciation
+            if (reasons.isEmpty()) Text(if (sound != null) "Contenido y pronunciación alcanzan el mínimo." else "Tu respuesta alcanza el mínimo.")
             reasons.filter { it != RejectReason.PRONUNCIATION_LOW || reasons.size == 1 }.forEach { Text(reasonText(it)) }
             if (RejectReason.PRONUNCIATION_LOW in reasons && reasons.size > 1) Text("La pronunciación tampoco alcanza el mínimo.")
             ScoreBar(if (feedback.semantic != null) "Significado" else "Coincidencia con la frase", feedback.contentScore)
-            ScoreBar("Pronunciación", feedback.pronunciation.overall)
-            Hint("La nota general combina ambas; la más baja pesa el doble.")
+            if (sound != null) {
+                ScoreBar("Pronunciación", sound.overall)
+                Hint("La nota general combina ambas; la más baja pesa el doble.")
+            }
+            options.minimum?.let { Hint(it) }
             val compared = feedback.text?.takeIf { text -> text.words.any { it.kind != DiffKind.MATCH } }
             if (options.showRecognized && (compared != null || feedback.recognized.length > 90)) {
                 Hint(if (compared != null) "Comparación con la frase" else "Texto completo")
@@ -193,5 +199,5 @@ private fun ResultDetails(feedback: Feedback, controller: PracticeController<*>,
             }
         }
         if (options.alternativeAdded) Panel(color = panel) { Text("Respuesta agregada. Toca «Intentar de nuevo» y dila otra vez.") }
-        PronunciationPanel(feedback, controller, canCompare = options.revealText, color = panel, onWord = onWord)
+        feedback.pronunciation?.let { PronunciationPanel(it, controller, canCompare = options.revealText, color = panel, onWord = onWord) }
     }

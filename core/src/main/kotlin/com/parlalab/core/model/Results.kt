@@ -78,14 +78,15 @@ data class Feedback(
     val reference: String,
     val recognized: String,
     val decision: Decision,
-    val pronunciation: PronunciationResult,
+    /** null si la respuesta se escribió. */
+    val pronunciation: PronunciationResult?,
     val text: TextComparison? = null,
     val semantic: SemanticResult? = null,
-    val audioPath: String
+    val audioPath: String? = null
 ) {
     /** Coincidencia del texto (Roleplay) o del significado (preguntas). */
     val contentScore: Int get() = semantic?.score ?: text?.score ?: 0
 
     /** Nota general: contenido y pronunciación, donde lo más flojo pesa el doble. */
-    val overall: Int get() = (2 * minOf(contentScore, pronunciation.overall) + maxOf(contentScore, pronunciation.overall)) / 3
+    val overall: Int get() = pronunciation?.overall.let { sound -> if (sound == null) contentScore else (2 * minOf(contentScore, sound) + maxOf(contentScore, sound)) / 3 }
 }

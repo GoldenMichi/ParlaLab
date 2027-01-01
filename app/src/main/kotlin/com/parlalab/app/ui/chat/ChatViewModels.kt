@@ -3,9 +3,6 @@ package com.parlalab.app.ui.chat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.parlalab.app.AppContainer
-import com.parlalab.app.chat.AiState
-import com.parlalab.app.chat.AiStatus
-import com.parlalab.app.chat.AiVariant
 import com.parlalab.app.chat.AnkiDeck
 import com.parlalab.app.chat.AnkiDroid
 import com.parlalab.app.chat.TextMeaning
@@ -15,6 +12,7 @@ import com.parlalab.app.data.ChatMessageEntity
 import com.parlalab.core.chat.ChatController
 import com.parlalab.core.chat.ChatMessage
 import com.parlalab.core.chat.ChatVoice
+import com.parlalab.core.chat.Tense
 import com.parlalab.core.chat.sentenceAround
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -22,41 +20,23 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
-class ChatSetupViewModel(private val container: AppContainer) : ViewModel() {
-    val settings: StateFlow<AppSettings> = container.settings.settings
+class ChatSetupViewModel(container: AppContainer) : AiSetupViewModel(container) {
     val chats: StateFlow<List<ChatEntity>> = container.chats.chats().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    private val _ai = MutableStateFlow(container.ai.state())
-    val ai: StateFlow<AiState> = _ai.asStateFlow()
-
-    init { container.ai.enter() }
-
-    /** Abre la IA mientras se elige el tema: al empezar, ya está lista. */
-    private fun warmUp() {
-        if (_ai.value.status == AiStatus.READY) viewModelScope.launch {
-            try { container.ai.chat() } catch (e: CancellationException) { throw e } catch (e: Exception) { /* Se avisará al conversar */ }
-        }
-    }
-
-    override fun onCleared() { container.appScope.launch { container.ai.leave() } }
-
-    /** Al volver a la pantalla, por si se acaba de instalar la IA. */
-    fun refresh() { _ai.value = container.ai.state(); warmUp() }
-
-    fun chooseAi(variant: AiVariant) { updateSettings { it.copy(aiVariant = variant) }; refresh() }
-
-    fun updateSettings(change: (AppSettings) -> AppSettings) = container.settings.update(change)
     fun delete(chat: ChatEntity) { viewModelScope.launch { container.chats.deleteChat(chat.id) } }
 
     fun create(topic: String, onReady: (Long) -> Unit) {
         val clean = topic.trim().replace(Regex("\\s+"), " ")
         if (clean.isEmpty()) return
-        viewModelScope.launch { onReady(container.chats.insertChat(ChatEntity(topic = clean, updatedAt = System.currentTimeMillis()))) }
+        viewModelScope.launch { onReady(container.chats.insertChat(ChatEntity(topic = clean, updatedAt = System.currentTimeMillis(), tense = settings.value.chatTense.name))) }
     }
 }
 
 /** Ventana del significado. [meaning] es null mientras se busca. */
 data class MeaningState(val text: String, val sentence: String, val meaning: TextMeaning? = null, val failed: Boolean = false)
+
+/** Traducción de un mensaje entero. [text] es null mientras se calcula. */
+data class Translation(val text: String? = null, val failed: Boolean = false)
 
 /** Tarjeta que se va a agregar a AnkiDroid. */
 data class CardState(
@@ -70,6 +50,8 @@ class ChatViewModel(private val container: AppContainer, private val id: Long) :
 
     private val _topic = MutableStateFlow("")
     val topic: StateFlow<String> = _topic.asStateFlow()
+    private val _tense = MutableStateFlow<Tense?>(null)
+    val tense: StateFlow<Tense?> = _tense.asStateFlow()
     private val _controller = MutableStateFlow<ChatController?>(null)
     val controller: StateFlow<ChatController?> = _controller.asStateFlow()
 
@@ -82,17 +64,27 @@ class ChatViewModel(private val container: AppContainer, private val id: Long) :
     val card: StateFlow<CardState?> = _card.asStateFlow()
     private var lookup: Job? = null
 
+    /** Traducciones a la vista, por mensaje. */
+    private val _translations = MutableStateFlow<Map<Long, Translation>>(emptyMap())
+    val translations: StateFlow<Map<Long, Translation>> = _translations.asStateFlow()
+    private val translated = HashMap<Long, String>()
+    /** Mensajes de audio de la IA cuyo texto pidió ver el usuario. */
+    private val _revealed = MutableStateFlow<Set<Long>>(emptySet())
+    val revealed: StateFlow<Set<Long>> = _revealed.asStateFlow()
+
     init {
         container.ai.enter()
         viewModelScope.launch {
             val chat = container.chats.chat(id) ?: return@launch
             _topic.value = chat.topic
+            val tense = Tense.entries.firstOrNull { it.name == chat.tense }
+            _tense.value = tense
             val history = container.chats.messages(id).map { ChatMessage(it.id, it.fromAi, it.text) }
             val speech = container.speech
             _controller.value = ChatController(
-                viewModelScope, chat.topic, history, model = { container.ai.chat() }, recorder = speech.recorder, stt = speech.stt, tts = speech.tts,
+                viewModelScope, chat.topic, tense, history, model = { container.ai.chat() }, recorder = speech.recorder, stt = speech.stt, tts = speech.tts,
                 voice = ChatVoice({ container.tts.installed(settings.value.accent).firstOrNull() }, { settings.value.speed }),
-                readAnswers = { settings.value.chatVoice && settings.value.chatReadsAnswers },
+                readAnswers = { settings.value.chatAiVoice },
                 save = { fromAi, text ->
                     val now = System.currentTimeMillis()
                     container.chats.touch(id, now)
@@ -105,6 +97,25 @@ class ChatViewModel(private val container: AppContainer, private val id: Long) :
     fun setVoice(voice: Boolean) {
         _controller.value?.discard()
         container.settings.update { it.copy(chatVoice = voice) }
+    }
+
+    fun reveal(id: Long) = _revealed.update { it + id }
+
+    /** Muestra la traducción de todo el mensaje, o la oculta. */
+    fun translate(message: ChatMessage) {
+        val id = message.id
+        if (_translations.value[id]?.failed == false) { _translations.update { it - id }; return }
+        _translations.update { it + (id to Translation(translated[id])) }
+        if (id !in translated) viewModelScope.launch {
+            val result = try {
+                Translation(container.ai.translateAll(message.text).also { translated[id] = it })
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Translation(failed = true)
+            }
+            _translations.update { if (id in it) it + (id to result) else it }
+        }
     }
 
     fun explain(selection: String, message: String) {

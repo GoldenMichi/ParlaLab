@@ -14,6 +14,7 @@ import com.parlalab.core.phonetics.HearingCheck
 import com.parlalab.core.phonetics.PhoneticEvaluator
 import com.parlalab.core.practice.PracticeSettings
 import com.parlalab.core.practice.QaConfig
+import com.parlalab.core.practice.QuickConfig
 import com.parlalab.core.practice.RoleplayConfig
 import com.parlalab.core.semantic.LocalSemanticEvaluator
 import com.parlalab.core.speech.SpeechKit
@@ -68,6 +69,7 @@ class AppContainer(context: Context, recorder: VoiceRecorder? = null) {
     /** Práctica preparada en la pantalla de configuración y pendiente de abrir. */
     var roleplayToStart: RoleplayConfig? = null
     var qaToStart: QaConfig? = null
+    var quickToStart: QuickConfig? = null
 
     /** Preguntas en práctica: su id guardado y, si se agregan respuestas válidas, la versión nueva. */
     var qaMaterialId: Long? = null

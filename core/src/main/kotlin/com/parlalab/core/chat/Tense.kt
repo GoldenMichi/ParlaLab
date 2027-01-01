@@ -47,7 +47,7 @@ enum class Tense(val label: String, val spanish: String, val form: String, val e
     ),
     FUTURE_PERFECT(
         "Future Perfect", "Futuro perfecto", "will have + participio", "What will you have finished by Friday?",
-        listOf("By next year, what will you have", "By next week, will you have", "By the end of the month, how many times will you have", "By tomorrow night, what will you have")
+        listOf("By next year, what will you have already", "By next week, will you have already", "By the end of the month, how many times will you have", "By tomorrow night, what will you have already")
     ),
     FUTURE_PERFECT_CONTINUOUS(
         "Future Perfect Continuous", "Futuro perfecto continuo", "will have been + verbo-ing", "How long will you have been studying by next year?",
@@ -59,14 +59,23 @@ enum class Tense(val label: String, val spanish: String, val form: String, val e
         val words = rest.lowercase().split(Regex("[^a-z']+")).filter { it.isNotEmpty() }
         if (words.isEmpty() || !rest.startsWith(" ")) return false
         fun ing(word: String?) = word != null && word.length > 4 && word.endsWith("ing") && word !in notVerbs
+        fun participle(word: String?) = word != null && (word in participles || (word.length > 3 && word.endsWith("ed")))
         return when {
             name.endsWith("CONTINUOUS") -> words.take(3).any(::ing) && words[0] != "going".takeIf { words.getOrNull(1) == "to" }
             // «Will you be going» o «have you been waiting» ya serían tiempos continuos
             words[0] == "be" || words[0] == "been" -> !ing(words.getOrNull(1))
-            this == FUTURE_SIMPLE && words[0] == "have" -> words.getOrNull(1)?.endsWith("ed") != true
+            // «will you have dinner» no es futuro perfecto: después de «have» tiene que venir un participio
+            name.endsWith("PERFECT") -> words.take(2).any(::participle)
+            this == FUTURE_SIMPLE && words[0] == "have" -> !participle(words.getOrNull(1))
             else -> true
         }
     }
 
-    private companion object { val notVerbs = setOf("anything", "something", "nothing", "everything", "morning", "evening", "during") }
+    private companion object { val notVerbs = setOf("anything", "something", "nothing", "everything", "morning", "evening", "during")
+        val participles = (
+            "been had done gone come become seen heard met made read written said told spoken talked thought known understood learnt taught taken given got gotten brought bought sold paid spent " +
+                "saved found lost left kept put set cut let hurt hit felt slept woken eaten drunk fed cooked begun won run driven ridden flown swum sung drawn built grown worn broken fallen chosen " +
+                "forgotten sent shown held stood sat led caught fought thrown hidden stolen beaten bitten dreamt burnt"
+            ).split(' ').toSet()
+    }
 }

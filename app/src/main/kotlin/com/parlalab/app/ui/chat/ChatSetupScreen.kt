@@ -21,6 +21,7 @@ import com.parlalab.app.chat.AiVariant
 import com.parlalab.app.ui.common.*
 import com.parlalab.app.ui.setup.audioOptions
 import com.parlalab.core.chat.ChatPrompt
+import com.parlalab.core.chat.Tense
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -38,7 +39,7 @@ fun ChatSetupScreen(model: ChatSetupViewModel, onBack: () -> Unit, onOpen: (Long
                 Button(
                     onClick = { model.create(topic, onOpen) }, enabled = topic.isNotBlank(),
                     modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp)
-                ) { Text(if (topic.isBlank()) "Elige un tema" else "Empezar conversación") }
+                ) { Text(if (topic.isBlank()) "Escribe un tema" else "Empezar conversación") }
             }
         }
     ) { padding ->
@@ -48,10 +49,18 @@ fun ChatSetupScreen(model: ChatSetupViewModel, onBack: () -> Unit, onOpen: (Long
                 return@FormList
             }
             item {
+                TextOrAudio("Diálogo de la IA", settings.chatAiVoice, "Lees sus mensajes, como en una app de mensajería", "Escuchas sus mensajes; puedes ver el texto si lo necesitas") { v ->
+                    model.updateSettings { it.copy(chatAiVoice = v) }
+                }
+            }
+            item {
+                TextOrAudio("Diálogo del usuario", settings.chatVoice, "Escribes tus mensajes", "Hablas, revisas lo que se entendió y lo envías") { v -> model.updateSettings { it.copy(chatVoice = v) } }
+            }
+            item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionTitle("¿De qué quieres hablar?")
+                    SectionTitle("Tema")
                     OutlinedTextField(
-                        topic, { topic = it.take(120) }, Modifier.fillMaxWidth(), label = { Text("Tema") }, singleLine = true,
+                        topic, { topic = it.take(120) }, Modifier.fillMaxWidth(), label = { Text("¿De qué quieres hablar?") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -59,33 +68,27 @@ fun ChatSetupScreen(model: ChatSetupViewModel, onBack: () -> Unit, onOpen: (Long
                     }
                 }
             }
-            item {
-                SectionTitle("¿Cómo quieres responder?")
-                RadioChoices(
-                    listOf(
-                        Choice(true, "Por voz", "Hablas, revisas lo que se entendió y lo envías"),
-                        Choice(false, "Por texto", "Escribes tus mensajes")
-                    ), settings.chatVoice
-                ) { v -> model.updateSettings { it.copy(chatVoice = v) } }
-                if (settings.chatVoice) SwitchRow("Leer en voz alta las respuestas", settings.chatReadsAnswers, { v -> model.updateSettings { it.copy(chatReadsAnswers = v) } })
-            }
+            item { TensePicker(settings.chatTense) { v -> model.updateSettings { it.copy(chatTense = v) } } }
+            item { AiPicker(ai, settings.aiVariant, model::chooseAi) }
+            audioOptions(settings, model::updateSettings)
             if (chats.isNotEmpty()) item { SectionTitle("Continuar una conversación") }
             items(chats, key = { it.id }) { chat ->
                 Surface(onClick = { onOpen(chat.id) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
                     Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(chat.topic, Modifier.weight(1f))
+                        Column(Modifier.weight(1f)) {
+                            Text(chat.topic)
+                            Tense.entries.firstOrNull { it.name == chat.tense }?.let { Hint(it.label) }
+                        }
                         IconButton(onClick = { model.delete(chat) }) { AppIcon(R.drawable.ic_delete, "Borrar ${chat.topic}") }
                     }
                 }
             }
-            item { AiPicker(ai, settings.aiVariant, model::chooseAi) }
-            audioOptions(settings, model::updateSettings)
         }
     }
 }
 
 @Composable
-private fun InstallAi(state: AiState) = Panel {
+internal fun InstallAi(state: AiState) = Panel {
     if (state.status == AiStatus.UNSUPPORTED) {
         Text("Este teléfono no es compatible", style = MaterialTheme.typography.titleMedium)
         Text("La IA necesita un procesador de 64 bits. Roleplay y Question & Answer funcionan igual.")

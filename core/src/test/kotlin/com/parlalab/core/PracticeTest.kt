@@ -1,5 +1,7 @@
 package com.parlalab.core
 
+import com.parlalab.core.chat.ChatModel
+import com.parlalab.core.chat.SentenceWriter
 import com.parlalab.core.model.*
 import com.parlalab.core.parser.DialogueParser
 import com.parlalab.core.parser.QaParser
@@ -267,5 +269,70 @@ class PracticeTest {
         assertThrows(IllegalTransition::class.java) { m.go(QaState.NEXT_QUESTION) }
         m.go(QaState.TRANSCRIBE)
         assertThrows(IllegalTransition::class.java) { m.go(QaState.FINISH) }
+    }
+
+    // ---- Diálogo rápido ----
+
+    private class Quick(val c: QuickDialogueController, val answers: ArrayDeque<String>, val calls: () -> Int)
+
+    private fun CoroutineScope.quick(w: World, ai: Boolean = true, me: Boolean = true, words: List<String> = listOf("bridge", "pour"), writeMs: Long = 1): Quick {
+        val answers = ArrayDeque(listOf("They built a long bridge.", "She pours milk every day."))
+        var calls = 0
+        val model = object : ChatModel {
+            override suspend fun complete(prompt: String, maxTokens: Int, onText: (String) -> Boolean): String { calls++; delay(writeMs); return answers.removeFirstOrNull() ?: "no" }
+        }
+        val writer = SentenceWriter({ model }) { setOfNotNull(it, if (it == "pours") "pour" else null) }
+        return Quick(QuickDialogueController(QuickConfig("Mi lista", words, voices[0], ai, me), writer, this, w.kit, w.progress, auto), answers) { calls }
+    }
+
+    @Test fun `dialogo rapido por voz - confirma, califica como Roleplay y espera a Siguiente`() = test {
+        val w = World().apply { heard.addAll(listOf("they build a big fridge", "they built a long bridge", "she pours milk every day")) }
+        val q = quick(w); q.c.start()
+        val first = q.c.until("confirmar") { it.phase == Phase.CONFIRMING }
+        assertEquals("they build a big fridge", first.heard); assertNull("no se califica sin confirmar", first.feedback); assertTrue(w.saved.isEmpty())
+        q.c.correct(); val again = q.c.until("otra grabación") { it.phase == Phase.CONFIRMING && it.heard != first.heard }
+        assertEquals(2, w.recordings); assertEquals("they built a long bridge", again.heard)
+        w.pronunciation = 50; q.c.confirm()
+        val low = q.c.until("rechazo") { it.phase == Phase.REJECTED }
+        assertEquals(listOf(RejectReason.PRONUNCIATION_LOW), low.feedback!!.decision.reasons); assertEquals(100, low.feedback!!.contentScore)
+        q.c.next(); delay(20); assertEquals("sin la nota mínima no se pasa", 0, q.c.view.value.index)
+        w.pronunciation = 90; w.heard.addFirst("they built a long bridge")
+        q.c.retry(); q.c.until("confirmar") { it.phase == Phase.CONFIRMING }; q.c.confirm()
+        q.c.until("aceptada") { it.phase == Phase.ACCEPTED }; delay(40)
+        assertEquals("no avanza sola", 0, q.c.view.value.index); assertEquals("la siguiente se adelanta", 2, q.c.sentences.value.size)
+        q.c.next(); q.c.until("segunda") { it.index == 1 && it.phase == Phase.CONFIRMING }; q.c.confirm(); q.c.until("aceptada") { it.phase == Phase.ACCEPTED }
+        q.c.next(); val end = q.c.until("fin") { it.phase == Phase.FINISHED }
+        assertEquals(listOf("bridge", "pour"), end.summary.map { it.prompt }); assertEquals(2, q.calls())
+        assertEquals(List(2) { "Jenny" to "They built a long bridge." } + ("Jenny" to "She pours milk every day."), w.spoken)
+    }
+
+    @Test fun `dialogo rapido por texto - sin microfono ni pronunciacion`() = test {
+        val w = World(); val q = quick(w, ai = false, me = false); q.c.start()
+        q.c.until("escribir") { it.phase == Phase.WRITING }; assertTrue("por texto no suena sola", w.spoken.isEmpty())
+        q.c.repeatPrompt(); q.c.until("vuelve a escribir") { it.phase == Phase.WRITING && w.spoken.size == 1 }
+        q.c.finishWriting("  "); delay(10); assertEquals(Phase.WRITING, q.c.view.value.phase)
+        q.c.finishWriting("They built a bridge"); assertEquals("They built a bridge", q.c.until("confirmar") { it.phase == Phase.CONFIRMING }.heard)
+        q.c.correct(); q.c.until("corregir") { it.phase == Phase.WRITING }
+        q.c.finishWriting("They broke a wall"); q.c.until("confirmar") { it.phase == Phase.CONFIRMING }; q.c.confirm()
+        val bad = q.c.until("rechazo") { it.phase == Phase.REJECTED }.feedback!!
+        assertEquals(listOf(RejectReason.TEXT_DIFFERENT), bad.decision.reasons); assertEquals(bad.contentScore, bad.overall); assertNull(bad.pronunciation)
+        q.c.retry(); q.c.until("escribir") { it.phase == Phase.WRITING }
+        q.c.finishWriting("they built a long bridge"); q.c.until("confirmar") { it.phase == Phase.CONFIRMING }; q.c.confirm()
+        assertEquals(100, q.c.until("aceptada") { it.phase == Phase.ACCEPTED }.feedback!!.overall); assertEquals(0, w.recordings)
+        q.c.next(); q.c.until("segunda") { it.index == 1 && it.phase == Phase.WRITING }; assertNull(q.c.view.value.feedback)
+    }
+
+    @Test fun `dialogo rapido - pausa, retoma y fallos`() = test {
+        val w = World().apply { heard.addAll(listOf("they built a long bridge", Problem.NOT_UNDERSTOOD, "they built a long bridge")) }
+        val q = quick(w, writeMs = 40); q.c.start()
+        q.c.until("escribe la IA") { it.phase == Phase.PREPARING }; q.c.pause(); delay(80)
+        assertTrue(w.spoken.isEmpty()); q.c.resume(); q.c.until("confirmar") { it.phase == Phase.CONFIRMING }; assertEquals(1, q.calls())
+        q.c.pause(); q.c.resume(); assertEquals("they built a long bridge", q.c.until("sigue pendiente") { it.phase == Phase.CONFIRMING }.heard); assertEquals(1, w.recordings)
+        q.c.correct(); q.c.until("no se entendió") { it.problem == Problem.NOT_UNDERSTOOD }; q.c.retry()
+        q.c.until("confirmar") { it.phase == Phase.CONFIRMING && it.problem == null }; q.c.confirm(); q.c.until("aceptada") { it.phase == Phase.ACCEPTED }
+        // La IA no consigue la segunda oración: se avisa y se puede reintentar
+        val f = quick(World(), me = false, words = listOf("crane")); f.answers.clear(); f.c.start()
+        f.c.until("falla") { it.problem == Problem.AI_FAILED }; f.answers += "The crane lifts a heavy stone."
+        f.c.retry(); f.c.until("escribir") { it.phase == Phase.WRITING && it.problem == null }; assertEquals("The crane lifts a heavy stone.", f.c.sentences.value.single())
     }
 }

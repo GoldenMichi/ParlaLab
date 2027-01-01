@@ -10,6 +10,10 @@ enum class QaState {
     TRANSCRIBE, EVALUATE_SEMANTICALLY, EVALUATE_PRONUNCIATION, ACCEPT_OR_RETRY, NEXT_QUESTION, FINISH
 }
 
+enum class QuickState {
+    LOAD_WORDS, WRITE_SENTENCE, PRESENT_SENTENCE, WAIT_FOR_USER, RECORD_AUDIO, TRANSCRIBE, CONFIRM_ANSWER, EVALUATE, ACCEPT_OR_RETRY, NEXT_WORD, FINISH
+}
+
 class IllegalTransition(from: Any, to: Any) : IllegalStateException("Transición no permitida: $from → $to")
 
 /**
@@ -74,5 +78,24 @@ internal val qaEdges: Map<QaState, Set<QaState>> = run {
         QaState.ACCEPT_OR_RETRY to restart + QaState.NEXT_QUESTION,
         QaState.NEXT_QUESTION to setOf(QaState.PLAY_QUESTION, QaState.FINISH),
         QaState.FINISH to emptySet()
+    )
+}
+
+internal val quickEdges: Map<QuickState, Set<QuickState>> = run {
+    val restart = setOf(QuickState.WRITE_SENTENCE, QuickState.PRESENT_SENTENCE, QuickState.WAIT_FOR_USER)
+    // Una grabación pendiente se puede volver a leer desde cualquiera de estos estados
+    val again = restart + QuickState.TRANSCRIBE + QuickState.CONFIRM_ANSWER
+    mapOf(
+        QuickState.LOAD_WORDS to setOf(QuickState.WRITE_SENTENCE),
+        QuickState.WRITE_SENTENCE to restart,
+        QuickState.PRESENT_SENTENCE to restart,
+        QuickState.WAIT_FOR_USER to restart + QuickState.RECORD_AUDIO + QuickState.CONFIRM_ANSWER,
+        QuickState.RECORD_AUDIO to restart + QuickState.TRANSCRIBE,
+        QuickState.TRANSCRIBE to again,
+        QuickState.CONFIRM_ANSWER to again + QuickState.EVALUATE,
+        QuickState.EVALUATE to again + QuickState.ACCEPT_OR_RETRY,
+        QuickState.ACCEPT_OR_RETRY to restart + QuickState.NEXT_WORD,
+        QuickState.NEXT_WORD to setOf(QuickState.WRITE_SENTENCE, QuickState.PRESENT_SENTENCE, QuickState.WAIT_FOR_USER, QuickState.FINISH),
+        QuickState.FINISH to emptySet()
     )
 }

@@ -18,7 +18,7 @@ data class QaItem(val question: String, val answers: List<String>) {
 
 data class QaSet(val topic: String, val items: List<QaItem>)
 
-enum class PracticeMode { ROLEPLAY, QUESTION_ANSWER }
+enum class PracticeMode { ROLEPLAY, QUESTION_ANSWER, QUICK_DIALOGUE }
 
 enum class Accent(val locale: String, val label: String) {
     US("en-US", "Estadounidense"),
@@ -30,9 +30,9 @@ enum class Accent(val locale: String, val label: String) {
 }
 
 enum class Speed(val factor: Float, val label: String) {
-    SLOW(0.75f, "Lenta 0.75x"),
-    NORMAL(1.0f, "Normal 1.0x"),
-    FAST(1.25f, "Rápida 1.25x")
+    SLOW(0.75f, "x0.75"),
+    NORMAL(1.0f, "x1"),
+    FAST(1.25f, "x1.25")
 }
 
 /** Cómo se muestra la pregunta (3.3, modalidades A, B y C). */

@@ -8,7 +8,7 @@ import com.parlalab.core.model.Speed
 
 /** Situaciones que detienen la práctica sin darla por válida (sección 8). */
 enum class Problem {
-    NO_SPEECH, MIC_PERMISSION, NOISE, NOT_UNDERSTOOD, RECOGNITION_FAILED, AUDIO_INTERRUPTED, PLAYBACK_FAILED;
+    NO_SPEECH, MIC_PERMISSION, NOISE, NOT_UNDERSTOOD, RECOGNITION_FAILED, AUDIO_INTERRUPTED, PLAYBACK_FAILED, AI_FAILED;
 
     /** La grabación sigue siendo buena: basta con volver a evaluarla. */
     val keepsRecording: Boolean get() = this == RECOGNITION_FAILED
