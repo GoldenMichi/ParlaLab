@@ -66,7 +66,7 @@ enum class Tense(val label: String, val spanish: String, val form: String, val e
             words[0] == "be" || words[0] == "been" -> !ing(words.getOrNull(1))
             // «will you have dinner» no es futuro perfecto: después de «have» tiene que venir un participio
             name.endsWith("PERFECT") -> words.take(2).any(::participle)
-            this == FUTURE_SIMPLE && words[0] == "have" -> !participle(words.getOrNull(1))
+            this == FUTURE_SIMPLE && words[0] == "have" -> words.drop(1).take(2).none(::participle)
             else -> true
         }
     }

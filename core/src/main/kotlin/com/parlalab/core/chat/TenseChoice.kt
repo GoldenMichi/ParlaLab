@@ -3,6 +3,7 @@ package com.parlalab.core.chat
 import kotlin.random.Random
 
 /** Lo que el usuario elige practicar: un tiempo gramatical ([tense]), todos o ninguno en concreto. [id] es lo que se guarda. */
+@ConsistentCopyVisibility
 data class TenseChoice private constructor(val id: String, val label: String, val tense: Tense?) {
     constructor(tense: Tense) : this(tense.name, tense.label, tense)
 

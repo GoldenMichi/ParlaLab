@@ -257,7 +257,7 @@ class ChatTest {
         for (t in Tense.entries) { assertTrue(t.name, t.openers.size >= 4); assertTrue(t.example.endsWith("?")) }
         assertTrue(Tense.PRESENT_PERFECT.accepts("Have you ever", " been to Lima?")); assertFalse(Tense.PRESENT_PERFECT.accepts("Have you ever", " been waiting here?"))
         assertFalse(Tense.FUTURE_PERFECT.accepts("By next week, will you have", " dinner at home?")); assertTrue(Tense.FUTURE_PERFECT.accepts("By next week, will you have", " already eaten it?"))
-        assertFalse(Tense.FUTURE_SIMPLE.accepts("What will you", " be eating?")); assertTrue(Tense.FUTURE_SIMPLE.accepts("What will you", " have for lunch?"))
+        assertFalse(Tense.FUTURE_SIMPLE.accepts("What will you", " be eating?")); assertFalse(Tense.FUTURE_SIMPLE.accepts("What will you", " have already eaten today?")); assertTrue(Tense.FUTURE_SIMPLE.accepts("What will you", " have for lunch?"))
         assertFalse(Tense.PAST_CONTINUOUS.accepts("Were you", " happy this morning?")); assertTrue(Tense.PAST_CONTINUOUS.accepts("Were you", " still working?"))
         assertFalse("«What did you» + «r friend»", Tense.PAST_SIMPLE.accepts("What did you", "r friend do?"))
     }
