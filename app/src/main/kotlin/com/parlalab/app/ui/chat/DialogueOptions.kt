@@ -17,7 +17,7 @@ import com.parlalab.app.chat.AiVariant
 import com.parlalab.app.data.AppSettings
 import com.parlalab.app.ui.common.*
 import com.parlalab.core.chat.ChatModel
-import com.parlalab.core.chat.Tense
+import com.parlalab.core.chat.TenseChoice
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,22 +58,22 @@ fun TextOrAudio(title: String, audio: Boolean, textDetail: String, audioDetail: 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TensePicker(tense: Tense, onChange: (Tense) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+fun TensePicker(choice: TenseChoice, onChange: (TenseChoice) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     var open by remember { mutableStateOf(false) }
     SectionTitle("Tiempo gramatical")
     ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }) {
         OutlinedTextField(
-            tense.label, {}, Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable), readOnly = true, label = { Text("La IA preguntará en") },
+            choice.label, {}, Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable), readOnly = true, label = { Text("La IA preguntará en") },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) }
         )
         ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            Tense.entries.forEach { option ->
+            TenseChoice.options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Column { Text(option.label, fontWeight = if (option == tense) FontWeight.Bold else null); Hint("${option.spanish} · ${option.form}") } },
+                    text = { Column { Text(option.label, fontWeight = if (option == choice) FontWeight.Bold else null); Hint(option.tense?.let { "${it.spanish} · ${it.form}" } ?: "Los 12 tiempos, uno en cada pregunta") } },
                     onClick = { open = false; onChange(option) }
                 )
             }
         }
     }
-    Hint("${tense.spanish}: ${tense.form}\nEjemplo: ${tense.example}")
+    Hint(choice.tense?.let { "${it.spanish}: ${it.form}\nEjemplo: ${it.example}" } ?: "Cada pregunta irá en un tiempo distinto, hasta recorrer los 12. Arriba del chat verás cuál toca.")
 }

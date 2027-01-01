@@ -9,7 +9,7 @@ import com.parlalab.app.data.ChatMessageEntity
 import com.parlalab.core.chat.ChatController
 import com.parlalab.core.chat.ChatMessage
 import com.parlalab.core.chat.ChatVoice
-import com.parlalab.core.chat.Tense
+import com.parlalab.core.chat.TenseChoice
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -22,17 +22,17 @@ class ChatSetupViewModel(container: AppContainer) : AiSetupViewModel(container) 
     fun create(topic: String, onReady: (Long) -> Unit) {
         val clean = topic.trim().replace(Regex("\\s+"), " ")
         if (clean.isEmpty()) return
-        viewModelScope.launch { onReady(container.chats.insertChat(ChatEntity(topic = clean, updatedAt = System.currentTimeMillis(), tense = settings.value.chatTense.name))) }
+        viewModelScope.launch { onReady(container.chats.insertChat(ChatEntity(topic = clean, updatedAt = System.currentTimeMillis(), tense = settings.value.chatTense.id))) }
     }
 }
 
-class ChatViewModel(private val container: AppContainer, private val id: Long) : ViewModel() {
+class ChatViewModel(private val container: AppContainer, val id: Long) : ViewModel() {
     val settings: StateFlow<AppSettings> = container.settings.settings
 
     private val _topic = MutableStateFlow("")
     val topic: StateFlow<String> = _topic.asStateFlow()
-    private val _tense = MutableStateFlow<Tense?>(null)
-    val tense: StateFlow<Tense?> = _tense.asStateFlow()
+    private val _tense = MutableStateFlow<TenseChoice?>(null)
+    val tense: StateFlow<TenseChoice?> = _tense.asStateFlow()
     private val _controller = MutableStateFlow<ChatController?>(null)
     val controller: StateFlow<ChatController?> = _controller.asStateFlow()
 
@@ -50,12 +50,12 @@ class ChatViewModel(private val container: AppContainer, private val id: Long) :
         viewModelScope.launch {
             val chat = container.chats.chat(id) ?: return@launch
             _topic.value = chat.topic
-            val tense = Tense.entries.firstOrNull { it.name == chat.tense }
+            val tense = TenseChoice.of(chat.tense)
             _tense.value = tense
             val history = container.chats.messages(id).map { ChatMessage(it.id, it.fromAi, it.text) }
             val speech = container.speech
             _controller.value = ChatController(
-                viewModelScope, chat.topic, tense, history, model = { container.ai.chat() }, recorder = speech.recorder, stt = speech.stt, tts = speech.tts,
+                viewModelScope, chat.topic, { asked -> tense?.at(asked, chat.id) }, history, model = { container.ai.chat() }, recorder = speech.recorder, stt = speech.stt, tts = speech.tts,
                 voice = ChatVoice({ container.tts.installed(settings.value.accent).firstOrNull() }, { settings.value.speed }),
                 readAnswers = { settings.value.chatAiVoice },
                 save = { fromAi, text ->

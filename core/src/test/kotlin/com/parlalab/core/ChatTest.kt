@@ -15,7 +15,7 @@ import java.nio.ByteOrder
 
 class ChatTest {
 
-    private class World(scope: CoroutineScope, history: List<ChatMessage> = emptyList(), read: Boolean = false, tense: Tense? = null) {
+    private class World(scope: CoroutineScope, history: List<ChatMessage> = emptyList(), read: Boolean = false, tense: (Int) -> Tense? = { null }) {
         val answers = ArrayDeque<Any>()
         val heard = ArrayDeque<String>()
         val prompts = mutableListOf<String>()
@@ -216,7 +216,7 @@ class ChatTest {
     }
 
     @Test fun `la pregunta va en el tiempo elegido`() = test {
-        val w = World(this, tense = Tense.PAST_PERFECT, read = true).apply {
+        val w = World(this, tense = { Tense.PAST_PERFECT }, read = true).apply {
             answers.addAll(listOf("Hello there! What is your name?", " done before your trip?", "Did you like it?", " been eating all day?", " visited Peru, or are you just talking?"))
         }
         w.chat.start()
@@ -228,9 +228,29 @@ class ChatTest {
     }
 
     @Test fun `si la IA nunca termina bien la pregunta se usa el ejemplo`() = test {
-        val w = World(this, tense = Tense.FUTURE_CONTINUOUS).apply { answers.addAll(listOf("Nice.", " a teacher?", " going to eat?", " ")) }
+        val w = World(this, tense = { Tense.FUTURE_CONTINUOUS }).apply { answers.addAll(listOf("Nice.", " a teacher?", " going to eat?", " ")) }
         w.chat.start(); assertEquals("Nice. " + Tense.FUTURE_CONTINUOUS.example, w.until("saludo") { it.messages.size == 1 }.messages[0].text)
     }
+
+    @Test fun `todos los tiempos salen antes de repetirse`() {
+        assertEquals(13, TenseChoice.options.size); TenseChoice.options.forEach { assertEquals(it, TenseChoice.of(it.id)) }
+        assertNull(TenseChoice.of(null)); assertEquals(Tense.PAST_SIMPLE, TenseChoice(Tense.PAST_SIMPLE).at(7, 3))
+        for (seed in 1L..200L) {
+            val asked = (0 until 48).map { TenseChoice.ALL.at(it, seed) }
+            asked.chunked(12).forEach { assertEquals(12, it.toSet().size) }
+            assertTrue("sin dos seguidas iguales", asked.zipWithNext().none { (a, b) -> a == b })
+        }
+        assertTrue("el orden cambia entre conversaciones", (1L..5L).map { s -> (0 until 12).map { TenseChoice.ALL.at(it, s) } }.toSet().size == 5)
+    }
+
+    @Test fun `con todos cada respuesta cambia de tiempo`() = test {
+        val w = World(this, tense = { TenseChoice.ALL.at(it, 9) }).apply { answers.addAll(List(6) { "no" }) }
+        w.chat.start(); w.until("saludo") { it.messages.size == 1 }
+        answersOf(w); w.chat.send("ok"); val v = w.until("respuesta") { it.messages.size == 3 }
+        assertEquals(listOf(0, 1).map { TenseChoice.ALL.at(it, 9).example }, v.messages.filter { it.fromAi }.map { it.text })
+    }
+
+    private fun answersOf(w: World) { w.answers.clear(); w.answers.addAll(List(6) { "no" }) }
 
     @Test fun `los doce tiempos`() {
         assertEquals(12, Tense.entries.size)

@@ -50,7 +50,9 @@ fun ChatScreen(model: ChatViewModel, onBack: () -> Unit) {
         bottomBar = { Composer(view, chat, voice = settings.chatVoice) }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            tense?.let { TenseStrip(it) }
+            // El de la última pregunta, o el de la que se está escribiendo
+            val asked = view.messages.count { it.fromAi }
+            tense?.let { TenseStrip(it.at(if (view.answering != null) asked else maxOf(asked - 1, 0), model.id)) }
             Messages(view, chat, model, hideAi = settings.chatAiVoice)
         }
     }
@@ -59,7 +61,7 @@ fun ChatScreen(model: ChatViewModel, onBack: () -> Unit) {
     CardDialog(model.help)
 }
 
-/** El tiempo que se practica, siempre a la vista. */
+/** El tiempo de la pregunta actual, siempre a la vista. */
 @Composable
 private fun TenseStrip(tense: Tense) = Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.secondaryContainer) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {

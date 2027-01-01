@@ -18,8 +18,10 @@ internal object ChatWriter {
         if (reaction.isNotEmpty()) onText(reaction)
         val asked = messages.filter { it.fromAi }.map { it.text }
         var question = tense.example
+        // Al practicar todos los tiempos cada uno vuelve tras 12 preguntas: sumar la vuelta evita que empiece siempre igual.
+        val turn = asked.size + asked.size / Tense.entries.size
         for (attempt in 0 until ATTEMPTS) {
-            val opener = tense.openers[(asked.size + attempt) % tense.openers.size]
+            val opener = tense.openers[(turn + attempt) % tense.openers.size]
             val rest = model.complete(prompt + reaction + opener, 40) { '?' !in it && '\n' !in it }.substringBefore('\n')
             if ('?' !in rest || !tense.accepts(opener, rest)) continue
             question = (opener + rest.substringBefore('?').replace(secondQuestion, "")).replace("**", "").replace("\"", "").replace(Regex("\\s+"), " ").trim() + "?"

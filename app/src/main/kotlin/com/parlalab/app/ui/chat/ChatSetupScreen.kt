@@ -21,7 +21,7 @@ import com.parlalab.app.chat.AiVariant
 import com.parlalab.app.ui.common.*
 import com.parlalab.app.ui.setup.audioOptions
 import com.parlalab.core.chat.ChatPrompt
-import com.parlalab.core.chat.Tense
+import com.parlalab.core.chat.TenseChoice
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -77,7 +77,7 @@ fun ChatSetupScreen(model: ChatSetupViewModel, onBack: () -> Unit, onOpen: (Long
                     Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(chat.topic)
-                            Tense.entries.firstOrNull { it.name == chat.tense }?.let { Hint(it.label) }
+                            TenseChoice.of(chat.tense)?.let { Hint(if (it == TenseChoice.ALL) "Todos los tiempos" else it.label) }
                         }
                         IconButton(onClick = { model.delete(chat) }) { AppIcon(R.drawable.ic_delete, "Borrar ${chat.topic}") }
                     }

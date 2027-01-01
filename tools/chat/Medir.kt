@@ -25,14 +25,15 @@ private class ServedModel(command: List<String>) : ChatModel {
 fun main(args: Array<String>) = runBlocking {
     val model = ServedModel(args.toList())
     val replies = listOf("Yes, I like it a lot.", "It was with my family.", "What means delicious?", "I don't know, maybe.", "I am very busy with my work.")
-    for ((i, tense) in Tense.entries.withIndex()) {
+    for ((i, choice) in TenseChoice.options.withIndex()) {
         val topic = listOf("travel", "Mi trabajo", "Comida", "construction of bridges")[i % 4]
-        println("--- ${tense.label} ($topic)")
+        println("--- ${choice.label} ($topic)")
         val messages = mutableListOf<ChatMessage>()
-        for (reply in replies) {
+        for ((n, reply) in (if (choice == TenseChoice.ALL) List(5) { replies }.flatten().take(24) else replies).withIndex()) {
+            val tense = choice.at(n, 1)
             val before = model.calls
             val answer = ChatWriter.write(model, topic, tense, messages) { }
-            println("IA: $answer  [${model.calls - before - 1}]${if (answer.endsWith(tense.example)) " EJEMPLO" else ""}")
+            println("IA: ${if (choice == TenseChoice.ALL) "(${tense.label}) " else ""}$answer  [${model.calls - before - 1}]${if (answer.endsWith(tense.example)) " EJEMPLO" else ""}")
             messages += ChatMessage(messages.size.toLong(), true, answer)
             messages += ChatMessage(messages.size.toLong(), false, reply)
         }

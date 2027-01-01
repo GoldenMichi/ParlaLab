@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.parlalab.app.chat.AiVariant
 import com.parlalab.core.chat.Tense
+import com.parlalab.core.chat.TenseChoice
 import com.parlalab.core.model.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,7 +31,7 @@ data class AppSettings(
     val chatVoice: Boolean = true,
     /** La IA dialoga por audio; si no, por texto. */
     val chatAiVoice: Boolean = false,
-    val chatTense: Tense = Tense.PRESENT_SIMPLE,
+    val chatTense: TenseChoice = TenseChoice(Tense.PRESENT_SIMPLE),
     /** Lo mismo para el diálogo rápido. */
     val quickVoice: Boolean = true,
     val quickAiVoice: Boolean = true,
@@ -56,7 +57,7 @@ class SettingsRepository(context: Context, private val recommended: RecognizerEn
             .putBoolean("showTranscript", s.showTranscript).putBoolean("roleplayAuto", s.roleplayAutoAdvance)
             .putString("questionDisplay", s.questionDisplay.name).putString("answerDisplay", s.answerDisplay.name)
             .putBoolean("qaAuto", s.qaAutoAdvance).putBoolean("chatVoice", s.chatVoice).putBoolean("chatAiVoice", s.chatAiVoice)
-            .putString("chatTense", s.chatTense.name).putBoolean("quickVoice", s.quickVoice).putBoolean("quickAiVoice", s.quickAiVoice)
+            .putString("chatTense", s.chatTense.id).putBoolean("quickVoice", s.quickVoice).putBoolean("quickAiVoice", s.quickAiVoice)
             .putString("ankiDeck", s.ankiDeck).putString("aiVariant", s.aiVariant?.name)
             .apply()
     }
@@ -81,7 +82,7 @@ class SettingsRepository(context: Context, private val recommended: RecognizerEn
             qaAutoAdvance = prefs.getBoolean("qaAuto", d.qaAutoAdvance),
             chatVoice = prefs.getBoolean("chatVoice", d.chatVoice),
             chatAiVoice = prefs.getBoolean("chatAiVoice", d.chatAiVoice),
-            chatTense = enumOr("chatTense", d.chatTense),
+            chatTense = TenseChoice.of(prefs.getString("chatTense", null)) ?: d.chatTense,
             quickVoice = prefs.getBoolean("quickVoice", d.quickVoice),
             quickAiVoice = prefs.getBoolean("quickAiVoice", d.quickAiVoice),
             ankiDeck = prefs.getString("ankiDeck", null),

@@ -25,6 +25,7 @@ import com.parlalab.app.ui.ParlaTheme
 import com.parlalab.core.chat.ChatMessage
 import com.parlalab.core.chat.ChatPrompt
 import com.parlalab.core.chat.Tense
+import com.parlalab.core.chat.TenseChoice
 import com.parlalab.core.model.Accent
 import com.parlalab.core.model.Speed
 import com.parlalab.core.speech.*
@@ -300,7 +301,7 @@ class DeviceTest {
             instrumentation.uiAutomation.grantRuntimePermission(app.packageName, AnkiDroid.PERMISSION)
             runBlocking { log("mazos de Anki: ${anki.decks()}") }
         }.onFailure { log("AnkiDroid no está listo: $it") }.isSuccess
-        container.settings.update { it.copy(chatVoice = true, chatAiVoice = false, chatTense = Tense.PRESENT_SIMPLE, ankiDeck = null, aiVariant = null) }
+        container.settings.update { it.copy(chatVoice = true, chatAiVoice = false, chatTense = TenseChoice(Tense.PRESENT_SIMPLE), ankiDeck = null, aiVariant = null) }
         queue += listOf("reservation")
 
         screen.setContent { ParlaTheme { AppNavigation(container) } }
@@ -321,7 +322,7 @@ class DeviceTest {
         screen.onNodeWithText("Present Simple").performClick()
         waitFor("Present Continuous")
         shot("21-tiempos")
-        screen.onNodeWithText("Past Simple").performClick()
+        screen.onNodeWithText("Past Simple").performScrollTo().performClick()
         waitFor("did + verbo")
         shot("21-tema")
         screen.onNodeWithText("Empezar conversación").performClick()
@@ -401,6 +402,40 @@ class DeviceTest {
         shot("32-audio")
         screen.onAllNodesWithText("Mostrar texto").onLast().performClick()
         shot("32-audio-texto")
+    }
+
+    @Test fun allTenses() {
+        container.settings.update { it.copy(chatVoice = false, chatAiVoice = false, chatTense = TenseChoice(Tense.PRESENT_SIMPLE), aiVariant = null) }
+        screen.setContent { ParlaTheme { AppNavigation(container) } }
+        screen.onNodeWithText("Conversación con IA").performClick()
+        waitFor("Diálogo del usuario")
+        val form = screen.onNode(hasScrollToNodeAction())
+        form.performScrollToNode(hasText("Viajes"))
+        screen.onNodeWithText("Viajes").performClick()
+        form.performScrollToNode(hasText("Ejemplo", substring = true))
+        screen.onNodeWithText("Present Simple").performClick()
+        waitFor("Los 12 tiempos")
+        shot("60-todos")
+        screen.onNodeWithText("Todos").performScrollTo().performClick()
+        waitFor("un tiempo distinto")
+        shot("61-elegido")
+        assertEquals(TenseChoice.ALL, container.settings.settings.value.chatTense)
+        screen.onNodeWithText("Empezar conversación").performClick()
+        // Cada pregunta empieza como corresponde a su tiempo, y arriba se lee cuál es
+        repeat(4) { n ->
+            screen.waitUntil(240_000) { screen.onAllNodesWithContentDescription("Traducir mensaje").fetchSemanticsNodes().size >= 2 * n + 1 }
+            val chat = runBlocking { container.chats.chats().first().first() }
+            val tense = TenseChoice.ALL.at(n, chat.id)
+            val question = runBlocking { container.chats.messages(chat.id).last { it.fromAi }.text }
+            log("todos ${tense.label}: $question")
+            assertTrue("$tense: $question", question.endsWith(tense.example) || tense.openers.any { it in question })
+            waitFor("${tense.label} · ${tense.form}")
+            if (n < 3) {
+                screen.onNode(hasSetTextAction()).performTextInput(listOf("Yes, I like it a lot.", "I went with my family.", "Maybe next year.")[n])
+                screen.onNodeWithContentDescription("Enviar").performClick()
+            }
+        }
+        shot("62-conversacion")
     }
 
     @Test fun quickDialogue() {

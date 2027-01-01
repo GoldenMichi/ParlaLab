@@ -81,7 +81,7 @@ data class ChatEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val topic: String,
     val updatedAt: Long,
-    /** Nombre del tiempo gramatical; null en las conversaciones anteriores a la versión 1.8. */
+    /** [com.parlalab.core.chat.TenseChoice.id]; null en las conversaciones anteriores a la versión 1.8. */
     val tense: String? = null
 )
 
