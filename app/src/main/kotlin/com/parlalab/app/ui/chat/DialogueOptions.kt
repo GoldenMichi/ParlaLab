@@ -69,11 +69,12 @@ fun TensePicker(choice: TenseChoice, onChange: (TenseChoice) -> Unit) = Column(v
         ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             TenseChoice.options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Column { Text(option.label, fontWeight = if (option == choice) FontWeight.Bold else null); Hint(option.tense?.let { "${it.spanish} · ${it.form}" } ?: "Los 12 tiempos, uno en cada pregunta") } },
+                    text = { Column { Text(option.label, fontWeight = if (option == choice) FontWeight.Bold else null); Hint(option.tense?.let { "${it.spanish} · ${it.form}" } ?: if (option == TenseChoice.ALL) "Los 12 tiempos, uno en cada pregunta" else "Conversación libre, sin un tiempo fijo") } },
                     onClick = { open = false; onChange(option) }
                 )
             }
         }
     }
-    Hint(choice.tense?.let { "${it.spanish}: ${it.form}\nEjemplo: ${it.example}" } ?: "Cada pregunta irá en un tiempo distinto, hasta recorrer los 12. Arriba del chat verás cuál toca.")
+    Hint(choice.tense?.let { "${it.spanish}: ${it.form}\nEjemplo: ${it.example}" } ?: if (choice == TenseChoice.ALL) "Cada pregunta irá en un tiempo distinto, hasta recorrer los 12. Arriba del chat verás cuál toca."
+        else "La conversación será libre: la IA usará el tiempo que pida cada pregunta.")
 }

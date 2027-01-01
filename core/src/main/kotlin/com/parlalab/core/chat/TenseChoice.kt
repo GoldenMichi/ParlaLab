@@ -2,17 +2,15 @@ package com.parlalab.core.chat
 
 import kotlin.random.Random
 
-/** Lo que el usuario elige practicar: un tiempo gramatical, o todos si [tense] es null. */
-data class TenseChoice(val tense: Tense?) {
-    /** Para guardarlo. */
-    val id: String get() = tense?.name ?: "ALL"
-    val label: String get() = tense?.label ?: "Todos"
+/** Lo que el usuario elige practicar: un tiempo gramatical ([tense]), todos o ninguno en concreto. [id] es lo que se guarda. */
+data class TenseChoice private constructor(val id: String, val label: String, val tense: Tense?) {
+    constructor(tense: Tense) : this(tense.name, tense.label, tense)
 
     /**
-     * Tiempo de la pregunta número [question], desde 0. Con todos, salen los 12 en desorden antes de repetir alguno.
+     * Tiempo de la pregunta número [question], desde 0; null si la conversación es libre. Con todos, salen los 12 en desorden antes de repetir alguno.
      * [seed] distingue una conversación de otra: con la misma, el orden no cambia y no hace falta guardarlo.
      */
-    fun at(question: Int, seed: Long): Tense = tense ?: order(question / Tense.entries.size, seed)[question % Tense.entries.size]
+    fun at(question: Int, seed: Long): Tense? = if (this != ALL) tense else order(question / Tense.entries.size, seed)[question % Tense.entries.size]
 
     private fun order(lap: Int, seed: Long): List<Tense> {
         val order = Tense.entries.shuffled(Random(seed * 1_000 + lap))
@@ -21,8 +19,9 @@ data class TenseChoice(val tense: Tense?) {
     }
 
     companion object {
-        val ALL = TenseChoice(null)
-        val options: List<TenseChoice> = listOf(ALL) + Tense.entries.map { TenseChoice(it) }
+        val NONE = TenseChoice("NONE", "Ninguna", null)
+        val ALL = TenseChoice("ALL", "Todos", null)
+        val options: List<TenseChoice> = listOf(NONE, ALL) + Tense.entries.map { TenseChoice(it) }
         fun of(id: String?): TenseChoice? = options.firstOrNull { it.id == id }
     }
 }

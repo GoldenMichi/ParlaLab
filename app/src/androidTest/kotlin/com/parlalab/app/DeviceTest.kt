@@ -425,7 +425,7 @@ class DeviceTest {
         repeat(4) { n ->
             screen.waitUntil(240_000) { screen.onAllNodesWithContentDescription("Traducir mensaje").fetchSemanticsNodes().size >= 2 * n + 1 }
             val chat = runBlocking { container.chats.chats().first().first() }
-            val tense = TenseChoice.ALL.at(n, chat.id)
+            val tense = TenseChoice.ALL.at(n, chat.id)!!
             val question = runBlocking { container.chats.messages(chat.id).last { it.fromAi }.text }
             log("todos ${tense.label}: $question")
             assertTrue("$tense: $question", question.endsWith(tense.example) || tense.openers.any { it in question })
@@ -436,6 +436,31 @@ class DeviceTest {
             }
         }
         shot("62-conversacion")
+
+        // Ninguna: conversación libre, sin la franja del tiempo
+        screen.onNodeWithContentDescription("Volver").performClick()
+        waitFor("Diálogo del usuario")
+        form.performScrollToNode(hasText("un tiempo distinto", substring = true))
+        screen.onNodeWithText("Todos").performClick()
+        waitFor("Conversación libre")
+        screen.onNodeWithText("Ninguna").performScrollTo().performClick()
+        waitFor("La conversación será libre")
+        shot("63-ninguna")
+        form.performScrollToNode(hasText("Comida"))
+        screen.onNodeWithText("Comida").performClick()
+        screen.onNodeWithText("Empezar conversación").performClick()
+        repeat(2) { n ->
+            screen.waitUntil(240_000) { screen.onAllNodesWithContentDescription("Traducir mensaje").fetchSemanticsNodes().size >= 2 * n + 1 }
+            if (n == 0) {
+                screen.onNode(hasSetTextAction()).performTextInput("I ate ceviche yesterday.")
+                screen.onNodeWithContentDescription("Enviar").performClick()
+            }
+        }
+        val free = runBlocking { container.chats.chats().first().first() }
+        assertEquals("NONE", free.tense)
+        runBlocking { container.chats.messages(free.id) }.forEach { log("libre ${if (it.fromAi) "IA" else "YO"}: ${it.text}") }
+        Tense.entries.forEach { assertEquals(0, screen.onAllNodesWithText("${it.label} · ${it.form}").fetchSemanticsNodes().size) }
+        shot("64-libre")
     }
 
     @Test fun quickDialogue() {

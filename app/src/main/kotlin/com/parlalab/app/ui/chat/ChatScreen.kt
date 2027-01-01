@@ -52,7 +52,7 @@ fun ChatScreen(model: ChatViewModel, onBack: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(padding)) {
             // El de la última pregunta, o el de la que se está escribiendo
             val asked = view.messages.count { it.fromAi }
-            tense?.let { TenseStrip(it.at(if (view.answering != null) asked else maxOf(asked - 1, 0), model.id)) }
+            tense?.at(if (view.answering != null) asked else maxOf(asked - 1, 0), model.id)?.let { TenseStrip(it) }
             Messages(view, chat, model, hideAi = settings.chatAiVoice)
         }
     }

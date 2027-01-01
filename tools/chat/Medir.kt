@@ -33,7 +33,7 @@ fun main(args: Array<String>) = runBlocking {
             val tense = choice.at(n, 1)
             val before = model.calls
             val answer = ChatWriter.write(model, topic, tense, messages) { }
-            println("IA: ${if (choice == TenseChoice.ALL) "(${tense.label}) " else ""}$answer  [${model.calls - before - 1}]${if (answer.endsWith(tense.example)) " EJEMPLO" else ""}")
+            println("IA: ${if (choice == TenseChoice.ALL) "(${tense?.label}) " else ""}$answer  [${model.calls - before - 1}]${if (tense != null && answer.endsWith(tense.example)) " EJEMPLO" else ""}")
             messages += ChatMessage(messages.size.toLong(), true, answer)
             messages += ChatMessage(messages.size.toLong(), false, reply)
         }

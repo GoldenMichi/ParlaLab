@@ -233,7 +233,7 @@ class ChatTest {
     }
 
     @Test fun `todos los tiempos salen antes de repetirse`() {
-        assertEquals(13, TenseChoice.options.size); TenseChoice.options.forEach { assertEquals(it, TenseChoice.of(it.id)) }
+        assertEquals(14, TenseChoice.options.size); assertNull("libre", TenseChoice.NONE.at(3, 5)); TenseChoice.options.forEach { assertEquals(it, TenseChoice.of(it.id)) }
         assertNull(TenseChoice.of(null)); assertEquals(Tense.PAST_SIMPLE, TenseChoice(Tense.PAST_SIMPLE).at(7, 3))
         for (seed in 1L..200L) {
             val asked = (0 until 48).map { TenseChoice.ALL.at(it, seed) }
@@ -247,7 +247,7 @@ class ChatTest {
         val w = World(this, tense = { TenseChoice.ALL.at(it, 9) }).apply { answers.addAll(List(6) { "no" }) }
         w.chat.start(); w.until("saludo") { it.messages.size == 1 }
         answersOf(w); w.chat.send("ok"); val v = w.until("respuesta") { it.messages.size == 3 }
-        assertEquals(listOf(0, 1).map { TenseChoice.ALL.at(it, 9).example }, v.messages.filter { it.fromAi }.map { it.text })
+        assertEquals(listOf(0, 1).map { TenseChoice.ALL.at(it, 9)!!.example }, v.messages.filter { it.fromAi }.map { it.text })
     }
 
     private fun answersOf(w: World) { w.answers.clear(); w.answers.addAll(List(6) { "no" }) }

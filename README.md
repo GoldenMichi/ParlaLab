@@ -79,6 +79,7 @@ La nota general combina el contenido y la pronunciación; la más baja pesa el d
 
 - **Por voz**, el mensaje se envía solo al terminar de hablar. Mientras se graba se puede cancelar.
 - Antes de empezar se elige: diálogo de la IA y del usuario (texto o audio), tema, tiempo gramatical, IA ligera o completa, acento y velocidad.
+- Con «Ninguna», la conversación es libre, sin un tiempo fijo.
 - Con «Todos», cada pregunta va en un tiempo distinto y salen los 12 antes de repetir alguno.
 - La IA sola no respeta bien los tiempos: la app escribe el comienzo de cada pregunta («What had you already…») y la IA la termina. Está en `core/chat/Tense.kt` y `ChatWriter.kt`.
 - Cada mensaje tiene un botón para traducirlo entero y otro para oírlo. Con la IA por audio, su texto queda oculto hasta tocar «Mostrar texto».

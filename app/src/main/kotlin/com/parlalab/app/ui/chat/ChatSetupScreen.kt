@@ -77,7 +77,7 @@ fun ChatSetupScreen(model: ChatSetupViewModel, onBack: () -> Unit, onOpen: (Long
                     Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(chat.topic)
-                            TenseChoice.of(chat.tense)?.let { Hint(if (it == TenseChoice.ALL) "Todos los tiempos" else it.label) }
+                            TenseChoice.of(chat.tense)?.takeIf { it != TenseChoice.NONE }?.let { Hint(if (it == TenseChoice.ALL) "Todos los tiempos" else it.label) }
                         }
                         IconButton(onClick = { model.delete(chat) }) { AppIcon(R.drawable.ic_delete, "Borrar ${chat.topic}") }
                     }
