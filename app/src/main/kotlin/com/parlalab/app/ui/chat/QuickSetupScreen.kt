@@ -18,6 +18,8 @@ import com.parlalab.app.data.MaterialEntity
 import com.parlalab.app.ui.common.*
 import com.parlalab.app.ui.setup.MaterialRow
 import com.parlalab.app.ui.setup.audioOptions
+import com.parlalab.core.chat.ChatModel
+import com.parlalab.core.chat.SentenceWriter
 import com.parlalab.core.chat.WordList
 import com.parlalab.core.model.PracticeMode
 import com.parlalab.core.practice.QuickConfig
@@ -53,6 +55,8 @@ class QuickSetupViewModel(container: AppContainer) : AiSetupViewModel(container)
             }
         }
     }
+
+    override suspend fun warmUp(chat: ChatModel) = chat.prepare(SentenceWriter.START)
 
     private suspend fun voice(): Voice? = try { container.tts.installed(settings.value.accent).firstOrNull() } catch (e: PracticeException) { null }
 

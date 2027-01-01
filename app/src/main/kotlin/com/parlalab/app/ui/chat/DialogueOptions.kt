@@ -16,6 +16,7 @@ import com.parlalab.app.chat.AiStatus
 import com.parlalab.app.chat.AiVariant
 import com.parlalab.app.data.AppSettings
 import com.parlalab.app.ui.common.*
+import com.parlalab.core.chat.ChatModel
 import com.parlalab.core.chat.Tense
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,9 +38,12 @@ abstract class AiSetupViewModel(protected val container: AppContainer) : ViewMod
     fun refresh() {
         _ai.value = container.ai.state()
         if (_ai.value.status == AiStatus.READY) viewModelScope.launch {
-            try { container.ai.chat() } catch (e: CancellationException) { throw e } catch (e: Exception) { /* Se avisará al conversar */ }
+            try { warmUp(container.ai.chat()) } catch (e: CancellationException) { throw e } catch (e: Exception) { /* Se avisará al conversar */ }
         }
     }
+
+    /** Lo que se puede adelantar con la IA ya abierta. */
+    protected open suspend fun warmUp(chat: ChatModel) = Unit
 
     fun chooseAi(variant: AiVariant) { updateSettings { it.copy(aiVariant = variant) }; refresh() }
     fun updateSettings(change: (AppSettings) -> AppSettings) = container.settings.update(change)

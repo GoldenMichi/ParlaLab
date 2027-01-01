@@ -223,7 +223,7 @@ class ChatTest {
 
     @Test fun `la pregunta va en el tiempo elegido`() = test {
         val w = World(this, tense = Tense.PAST_PERFECT, read = true).apply {
-            answers.addAll(listOf("Hello there! What is your name?", " done before your trip?", "Did you like it?", " been eating all day?", " visited Peru?"))
+            answers.addAll(listOf("Hello there! What is your name?", " done before your trip?", "Did you like it?", " been eating all day?", " visited Peru, or are you just talking?"))
         }
         w.chat.start()
         val v = w.until("saludo") { it.messages.size == 1 && it.playing == null }

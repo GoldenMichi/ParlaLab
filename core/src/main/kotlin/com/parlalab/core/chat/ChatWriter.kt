@@ -5,6 +5,9 @@ internal object ChatWriter {
     private const val ATTEMPTS = 3
     private val firstSentence = Regex("^.*?[.!?][\"”)]*(?=\\s|$)")
 
+    /** «…, or are you…»: una segunda pregunta pegada, que suele ir en otro tiempo. */
+    private val secondQuestion = Regex(",? or (am|are|is|was|were|do|does|did|have|has|had|will|would|can|could|should)\\b.*")
+
     /** [onText] recibe lo que ya se puede mostrar. */
     suspend fun write(model: ChatModel, topic: String, tense: Tense?, messages: List<ChatMessage>, onText: (String) -> Unit): String {
         val prompt = ChatPrompt.build(topic, messages)
@@ -19,7 +22,7 @@ internal object ChatWriter {
             val opener = tense.openers[(asked.size + attempt) % tense.openers.size]
             val rest = model.complete(prompt + reaction + opener, 40) { '?' !in it && '\n' !in it }.substringBefore('\n')
             if ('?' !in rest || !tense.accepts(opener, rest)) continue
-            question = (opener + rest.substringBefore('?')).replace("**", "").replace("\"", "").replace(Regex("\\s+"), " ").trim() + "?"
+            question = (opener + rest.substringBefore('?').replace(secondQuestion, "")).replace("**", "").replace("\"", "").replace(Regex("\\s+"), " ").trim() + "?"
             if (asked.none { it.endsWith(question) }) break
         }
         return reaction + question

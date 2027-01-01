@@ -33,9 +33,6 @@ object WordList {
 /** Pide a la IA una oración con cada palabra y comprueba que de verdad la use. [bases] da las formas base de una palabra. */
 class SentenceWriter(private val model: suspend () -> ChatModel, private val bases: suspend (String) -> Set<String>) {
 
-    /** Adelanta la lectura de las instrucciones. */
-    suspend fun prepare() = model().prepare(START)
-
     /** [written] son las palabras anteriores con su oración. Falla si la IA no consigue una oración válida. */
     suspend fun write(word: String, written: List<Pair<String, String>>): String {
         val asked = START + written.joinToString("") { (w, sentence) -> turn(w) + sentence + "<|im_end|>\n" }
@@ -79,7 +76,8 @@ class SentenceWriter(private val model: suspend () -> ChatModel, private val bas
         private val firstSentence = Regex("^.*?[.!?](?=\\s|$)")
         private val placeholders = setOf("someone", "somebody", "something", "sb", "sth")
 
-        internal val START: String = listOf(
+        /** Comienzo de todas las listas: conviene que la IA lo lea antes de empezar. */
+        val START: String = listOf(
             "kitchen" to "My sister cooks dinner in the kitchen every night.", "give up" to "He gave up coffee last month.", "expensive" to "That phone is too expensive for me."
         ).joinToString("", prefix = """
             <|im_start|>system

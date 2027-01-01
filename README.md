@@ -4,7 +4,8 @@ App Android para practicar listening, speaking y pronunciación en inglés. Es *
 
 - **Roleplay:** interpretas un personaje; los demás hablan, cada uno con su voz.
 - **Question & Answer:** escuchas preguntas y respondes con tus palabras. Se compara el significado, no el texto.
-- **Conversación con IA:** chateas en inglés, por voz o por texto, del tema que elijas. La IA corre en el teléfono.
+- **Conversación con IA:** chateas en inglés, por voz o por texto, del tema que elijas y en uno de los 12 tiempos gramaticales. La IA corre en el teléfono.
+- **Diálogo rápido con IA:** la IA escribe una oración con cada palabra de tu lista; la repites hablando o escribiendo y se califica como en Roleplay.
 
 ## Generar el APK con GitHub
 
@@ -77,12 +78,20 @@ La nota general combina el contenido y la pronunciación; la más baja pesa el d
 ### Conversación con IA
 
 - **Por voz**, nada se envía sin confirmarlo: aparece lo que se entendió y se puede corregir, repetir o descartar.
-- Cada mensaje tiene un botón para oírlo.
+- Antes de empezar se elige: diálogo de la IA y del usuario (texto o audio), tema, tiempo gramatical, IA ligera o completa, acento y velocidad.
+- La IA sola no respeta bien los tiempos: la app escribe el comienzo de cada pregunta («What had you already…») y la IA la termina. Está en `core/chat/Tense.kt` y `ChatWriter.kt`.
+- Cada mensaje tiene un botón para traducirlo entero y otro para oírlo. Con la IA por audio, su texto queda oculto hasta tocar «Mostrar texto».
 - Al mantener pulsada una palabra o seleccionar un texto aparecen tres opciones: **Reproducir**, **Significado** y **Anki**. La tarjeta se puede editar y se elige el mazo.
 - El significado no lo da la IA, porque los modelos pequeños traducen mal: sale de un diccionario y de un traductor aparte.
 - Las conversaciones se guardan en el teléfono y se pueden continuar.
-- La IA se abre mientras eliges el tema, y en modo voz empieza a hablar en cuanto termina su primera oración.
+- La IA se abre mientras eliges el tema, y por audio empieza a hablar en cuanto termina su primera oración.
 - La velocidad de la última respuesta aparece bajo «Inteligencia artificial».
+
+### Diálogo rápido con IA
+
+- La lista se elige entre las que trae la app, las guardadas o una nueva, con una palabra o expresión por línea (hasta 40).
+- La app comprueba que cada oración use la palabra, también conjugada o en plural, y si no, pide otra.
+- Después de hablar o escribir se confirma la respuesta. «Siguiente» se habilita con los mínimos de Roleplay; por escrito solo cuenta la coincidencia del texto.
 
 ## Estructura
 

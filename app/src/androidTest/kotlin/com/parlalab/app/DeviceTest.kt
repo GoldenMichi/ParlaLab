@@ -481,7 +481,7 @@ class DeviceTest {
         screen.onNodeWithContentDescription("Volver").performClick()
         screen.onNodeWithContentDescription("Volver").performClick()
         screen.onNodeWithContentDescription("Progreso").performClick()
-        waitFor("Historial")
+        waitFor("Intentos aceptados")
         screen.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Diálogo rápido con IA"))
         shot("50-progreso")
     }
