@@ -3,6 +3,7 @@ package com.parlalab.app
 import android.graphics.Bitmap
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -404,7 +405,7 @@ class DeviceTest {
 
     @Test fun quickDialogue() {
         container.settings.update { it.copy(quickVoice = true, quickAiVoice = true, aiVariant = null) }
-        queue += listOf("car", "bus")
+        queue += "car"
         screen.setContent { ParlaTheme { AppNavigation(container) } }
         screen.onNodeWithText("Diálogo rápido con IA").performClick()
         waitFor("Elige una lista de palabras")
@@ -433,9 +434,11 @@ class DeviceTest {
         screen.onNodeWithText("Intentar de nuevo").performClick()
         waitFor("Mostrar texto")
         screen.onNodeWithText("Mostrar texto").performClick()
-        screen.onNodeWithText(spoken).performTouchInput { longClick(center) }
+        screen.onNodeWithText(spoken).performTouchInput { longClick(Offset(width * .1f, 20f)) }
         waitFor("Significado")
         waitFor("En pausa")
+        shot("43-seleccion")
+        queue += "bus"
         screen.onNodeWithText("Significado").performClick()
         waitFor("En esta oración")
         shot("43-significado")
@@ -473,12 +476,12 @@ class DeviceTest {
         screen.waitUntil(60_000) { screen.onAllNodesWithContentDescription("Ocultar traducción").fetchSemanticsNodes().isNotEmpty() && screen.onAllNodesWithText("puente", substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty() }
         shot("45-traducida")
         screen.onNodeWithContentDescription("Reproducir oración").performClick()
-        screen.onNodeWithText(first).performTouchInput { longClick(center) }
+        screen.onNodeWithText(first).performTouchInput { longClick(Offset(width * .1f, 20f)) }
         waitFor("Significado")
         shot("45-seleccion")
         screen.onNodeWithText("Anki").assertIsDisplayed()
         screen.onNodeWithText("Reproducir").performClick()
-        screen.onNodeWithText(first).performTouchInput { longClick(center) }
+        screen.onNodeWithText(first).performTouchInput { longClick(Offset(width * .1f, 20f)) }
         waitFor("Significado")
         screen.onNodeWithText("Significado").performClick()
         waitFor("En esta oración")
