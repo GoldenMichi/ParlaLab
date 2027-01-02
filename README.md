@@ -78,7 +78,7 @@ La nota general combina el contenido y la pronunciación; la más baja pesa el d
 ### Conversación con IA
 
 - Cada respuesta, hablada o escrita, se revisa antes de enviarla. Si tiene errores gramaticales se muestran, con la corrección y el motivo, y se puede repetir o enviar igual. Si no tiene, se envía sola.
-- Los errores no los busca la IA de conversación, sino un modelo pequeño que solo sabe corregir y va dentro de la app. En las 190 frases de `tools/gramatica` acierta más que las dos IA. Las explicaciones salen de reglas: `core/grammar/GrammarNotes.kt`.
+- Los errores no los busca la IA de conversación, sino un modelo pequeño que solo sabe corregir y va dentro de la app. En las 110 frases de `tools/gramatica/frases.tsv` detectó más errores que las dos IA. Las explicaciones salen de reglas: `core/grammar/GrammarNotes.kt`.
 - Antes de empezar se elige: diálogo de la IA y del usuario (texto o audio), tema, tiempo gramatical, IA ligera o completa, acento y velocidad.
 - Con «Ninguna», la conversación es libre, sin un tiempo fijo.
 - Con «Todos», cada pregunta va en un tiempo distinto y salen los 12 antes de repetir alguno.
