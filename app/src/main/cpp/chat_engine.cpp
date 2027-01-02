@@ -181,7 +181,7 @@ bool ChatEngine::prepare(const std::string &text, int threads, bool keep) {
     return true;
 }
 
-bool ChatEngine::generate(const std::string &prompt, int max_tokens, int threads, std::string &out, const std::function<bool(const std::string &)> &on_text, bool exact) {
+bool ChatEngine::generate(const std::string &prompt, int max_tokens, int threads, std::string &out, const std::function<bool(const std::string &)> &on_text) {
     out.clear();
     cancelled = false;
     llama_set_n_threads(context, threads, threads);
@@ -192,11 +192,7 @@ bool ChatEngine::generate(const std::string &prompt, int max_tokens, int threads
     const llama_vocab *vocab = llama_model_get_vocab(model);
     std::string raw;
     for (int i = 0; i < max_tokens && !cancelled; i++) {
-        llama_token token;
-        if (exact) {
-            const float *logits = llama_get_logits_ith(context, -1);
-            token = (llama_token)(std::max_element(logits, logits + llama_vocab_n_tokens(vocab)) - logits);
-        } else token = llama_sampler_sample(sampler, context, -1);
+        llama_token token = llama_sampler_sample(sampler, context, -1);
         if (llama_vocab_is_eog(vocab, token)) break;
         char piece[256];
         const int n = llama_token_to_piece(vocab, token, piece, sizeof piece, 0, false);

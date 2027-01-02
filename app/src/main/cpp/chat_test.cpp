@@ -31,7 +31,7 @@ int main(int argc, char **argv) {
             getchar();
             std::string prompt((size_t)size, 0), answer;
             if (fread(&prompt[0], 1, prompt.size(), stdin) != prompt.size()) return 1;
-            engine->generate(prompt, abs(tokens), 4, answer, [](const std::string &so_far) { return so_far.back() != '\n'; }, tokens < 0);
+            engine->generate(prompt, tokens, 4, answer, [](const std::string &so_far) { return so_far.back() != '\n'; });
             printf("%zu\n", answer.size());
             fwrite(answer.data(), 1, answer.size(), stdout);
             fflush(stdout);

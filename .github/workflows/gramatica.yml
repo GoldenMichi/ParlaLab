@@ -13,13 +13,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: Medir
         run: |
-          (pip install -q --break-system-packages torch --index-url https://download.pytorch.org/whl/cpu && pip install -q --break-system-packages "transformers<5" sentencepiece protobuf) 2>&1 | tail -3
-          python3 tools/gramatica/medir.py t5
-          cmake -S app/src/main/cpp -B /tmp/b -DCMAKE_BUILD_TYPE=Release > /dev/null
-          cmake --build /tmp/b -j4 --target chat_test ggml-cpu-armv8.2_2 > /tmp/c.log 2>&1 || (tail -30 /tmp/c.log; exit 1)
-          url() { grep -oE 'huggingFace/unsloth/Qwen3.5-'$1'[^"]+' ia/build.gradle.kts | sed 's|huggingFace|https://huggingface.co|'; }
-          export LD_LIBRARY_PATH=/tmp/b/bin:/tmp/b/llama/src:/tmp/b/llama/ggml/src
-          for m in 0.8B 2B; do
-            curl -sLf -o /tmp/m.gguf "$(url $m)"
-            python3 tools/gramatica/medir.py "Qwen $m" /tmp/b/chat_test /tmp/m.gguf $(find /tmp/b -name 'libggml-cpu-armv8.2_2.so' | head -1) --servir
-          done
+          (pip install -q --break-system-packages torch --index-url https://download.pytorch.org/whl/cpu && pip install -q --break-system-packages "transformers<5" sentencepiece protobuf "optimum-onnx[onnxruntime]") 2>&1 | tail -3
+          python3 tools/gramatica/exportar.py /tmp/gec 2>&1 | tail -6
+          python3 tools/gramatica/medir.py app /tmp/gec
