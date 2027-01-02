@@ -26,6 +26,7 @@ import com.parlalab.core.chat.ChatMessage
 import com.parlalab.core.chat.ChatPrompt
 import com.parlalab.core.chat.Tense
 import com.parlalab.core.chat.TenseChoice
+import com.parlalab.core.text.TextNormalizer
 import com.parlalab.core.model.Accent
 import com.parlalab.core.model.Speed
 import com.parlalab.core.speech.*
@@ -381,8 +382,30 @@ class DeviceTest {
 
         // Por texto
         screen.onNodeWithContentDescription("Responder por texto").performClick()
+        // Con errores gramaticales se muestran antes de enviar, y se puede corregir, repetir por voz o enviar igual
         screen.onNode(hasSetTextAction()).performTextInput("I like ceviche. What means spicy?")
         screen.onNodeWithContentDescription("Enviar").performClick()
+        waitFor("Hay 1 error gramatical")
+        screen.onNodeWithText("I like ceviche. What does spicy mean?").assertIsDisplayed()
+        shot("29-errores")
+        screen.onNodeWithContentDescription("Reproducir corrección").performClick()
+        screen.onNodeWithText("Corregir").performClick()
+        screen.onNode(hasSetTextAction()).assertTextContains("I like ceviche. What means spicy?")
+        screen.onNode(hasSetTextAction()).performTextReplacement("She go to Lima yesterday and she have a car red")
+        screen.onNodeWithContentDescription("Enviar").performClick()
+        waitFor("errores gramaticales")
+        container.settings.update { it.copy(chatVoice = true) }
+        waitFor("Repetir")
+        shot("29-errores-voz")
+        screen.onNodeWithText("Repetir").performClick()
+        waitFor("Habla ahora")
+        screen.onNodeWithText("Cancelar").performClick()
+        container.settings.update { it.copy(chatVoice = false) }
+        waitFor("Escribe en inglés")
+        screen.onNode(hasSetTextAction()).performTextReplacement("I like ceviche. What means spicy?")
+        screen.onNodeWithContentDescription("Enviar").performClick()
+        waitFor("Hay 1 error gramatical")
+        screen.onNodeWithText("Enviar").performClick()
         waitMessages(5)
         shot("29-texto")
         // Al volver, la conversación sigue guardada
@@ -402,6 +425,29 @@ class DeviceTest {
         shot("32-audio")
         screen.onAllNodesWithText("Mostrar texto").onLast().performClick()
         shot("32-audio-texto")
+    }
+
+    /** El corrector de la app con todas las frases de tools/gramatica: lo que detecta, lo que corrige bien y las falsas alarmas. */
+    @Test fun grammar() = runBlocking {
+        fun words(t: String) = TextNormalizer.normalize(t)
+        container.grammar.prepare()
+        var found = 0; var right = 0; var bad = 0; var alarms = 0; var good = 0
+        val start = System.currentTimeMillis()
+        for (name in listOf("frases", "frases-nuevas")) instrumentation.context.assets.open("$name.tsv").bufferedReader().readLines().forEach { line ->
+            val r = line.split('\t')
+            if (r[0] == "=") {
+                good++
+                container.grammar.check(r[1])?.let { alarms++; log("gramática FALSA: ${r[1]} -> ${it.corrected}") }
+            } else {
+                bad++
+                val review = container.grammar.check(r[0])
+                if (review != null) found++
+                if (r.drop(1).any { words(it) == words(review?.corrected ?: r[0]) }) right++ else log("gramática: ${r[0]} -> ${review?.corrected}")
+            }
+        }
+        log("gramática: detecta $found/$bad, corrige bien $right/$bad, falsas alarmas $alarms/$good, ${(System.currentTimeMillis() - start) / (bad + good)} ms por frase")
+        assertTrue(found >= 90 && right >= 85 && alarms <= 2)
+        container.grammar.close()
     }
 
     @Test fun allTenses() {

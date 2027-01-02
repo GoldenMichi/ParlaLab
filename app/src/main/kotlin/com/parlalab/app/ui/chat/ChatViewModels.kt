@@ -10,6 +10,7 @@ import com.parlalab.core.chat.ChatController
 import com.parlalab.core.chat.ChatMessage
 import com.parlalab.core.chat.ChatVoice
 import com.parlalab.core.chat.TenseChoice
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -58,12 +59,14 @@ class ChatViewModel(private val container: AppContainer, val id: Long) : ViewMod
                 viewModelScope, chat.topic, { asked -> tense?.at(asked, chat.id) }, history, model = { container.ai.chat() }, recorder = speech.recorder, stt = speech.stt, tts = speech.tts,
                 voice = ChatVoice({ container.tts.installed(settings.value.accent).firstOrNull() }, { settings.value.speed }),
                 readAnswers = { settings.value.chatAiVoice },
+                check = { container.grammar.check(it) },
                 save = { fromAi, text ->
                     val now = System.currentTimeMillis()
                     container.chats.touch(id, now)
                     container.chats.insertMessage(ChatMessageEntity(chatId = id, fromAi = fromAi, text = text, createdAt = now))
                 }
             ).also { it.start() }
+            try { container.grammar.prepare() } catch (e: CancellationException) { throw e } catch (e: Exception) { /* Sin corrector se conversa igual */ }
         }
     }
 
@@ -76,6 +79,6 @@ class ChatViewModel(private val container: AppContainer, val id: Long) : ViewMod
 
     override fun onCleared() {
         _controller.value?.silence()
-        container.appScope.launch { container.ai.leave() }
+        container.appScope.launch { container.ai.leave(); container.grammar.close() }
     }
 }

@@ -77,7 +77,8 @@ La nota general combina el contenido y la pronunciación; la más baja pesa el d
 
 ### Conversación con IA
 
-- **Por voz**, el mensaje se envía solo al terminar de hablar. Mientras se graba se puede cancelar.
+- Cada respuesta, hablada o escrita, se revisa antes de enviarla. Si tiene errores gramaticales se muestran, con la corrección y el motivo, y se puede repetir o enviar igual. Si no tiene, se envía sola.
+- Los errores no los busca la IA de conversación, sino un modelo pequeño que solo sabe corregir y va dentro de la app. En las 190 frases de `tools/gramatica` acierta más que las dos IA. Las explicaciones salen de reglas: `core/grammar/GrammarNotes.kt`.
 - Antes de empezar se elige: diálogo de la IA y del usuario (texto o audio), tema, tiempo gramatical, IA ligera o completa, acento y velocidad.
 - Con «Ninguna», la conversación es libre, sin un tiempo fijo.
 - Con «Todos», cada pregunta va en un tiempo distinto y salen los 12 antes de repetir alguno.
@@ -112,10 +113,10 @@ tools/   Script que genera los datos de idioma incluidos
 - Whisper usa unos 500 MB de memoria y tarda más en teléfonos sencillos.
 - El modelo fonético se entrenó con inglés estadounidense. Con acento británico se admiten sus variantes más comunes.
 - La comparación de significados cubre frases cotidianas. En textos muy técnicos o largos fallará más.
-- La corrección gramatical cubre unos 30 errores frecuentes.
+- En preguntas y respuestas, la corrección gramatical cubre unos 30 errores frecuentes.
+- En la conversación, el corrector se salta algunos errores y a veces marca algo que estaba bien. Whisper también corrige solo algunos fallos al escribir lo que oye: esos no se ven.
 - No se importan PDF.
 - La IA es pequeña: conversa con soltura, pero puede inventar datos. No sirve como fuente de información.
-- La IA no corrige tus errores uno por uno; solo conversa.
 
 ## Prueba en el teléfono
 
@@ -124,7 +125,7 @@ tools/   Script que genera los datos de idioma incluidos
 - [ ] Preguntas: «I get up at 7 AM» se acepta y «I go to work by car» se rechaza.
 - [ ] Decir *think* como *sink*: el resultado señala el sonido.
 - [ ] Negar el micrófono, quedarse en silencio y recibir una llamada: la app lo explica y retoma el mismo turno.
-- [ ] Conversación: hablar, corregir lo entendido, enviarlo, seleccionar una palabra y guardarla en AnkiDroid.
+- [ ] Conversación: decir una frase con un error, repetirla, enviarla, seleccionar una palabra y guardarla en AnkiDroid.
 - [ ] Modo avión: todo sigue funcionando.
 - [ ] Progreso: aparecen la sesión, las palabras difíciles y el tiempo.
 

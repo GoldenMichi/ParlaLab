@@ -7,17 +7,21 @@ import java.text.Normalizer
 /** Divide el texto en piezas de un modelo SentencePiece unigrama (.spm), por el camino más probable. */
 class SentencePiece(model: ByteArray) {
     private val scores = HashMap<String, Float>(64_000)
+    /** Número de cada pieza, en el orden del modelo. */
+    val ids: Map<String, Int>
     private val longest: Int
     private val unknown: Float
 
     init {
-        read(model) { field, piece -> if (field == 1) readPiece(piece) }
+        val order = ArrayList<String>()
+        read(model) { field, piece -> if (field == 1) order += readPiece(piece) }
+        ids = order.withIndex().associate { it.value to it.index }
         require(scores.isNotEmpty()) { "El modelo de SentencePiece está vacío." }
         longest = scores.keys.maxOf { it.length }
         unknown = scores.values.min() - 10f
     }
 
-    private fun readPiece(piece: ByteBuffer) {
+    private fun readPiece(piece: ByteBuffer): String {
         var text = ""
         var score = 0f
         var type = 1
@@ -25,6 +29,7 @@ class SentencePiece(model: ByteArray) {
             if (field == 1) text = ByteArray(bytes.remaining()).also { bytes.get(it) }.decodeToString()
         }
         if (type == 1 && text.isNotEmpty()) scores[text] = score // 1 = pieza normal
+        return text
     }
 
     fun split(text: String): List<String> {

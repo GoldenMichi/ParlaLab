@@ -13,6 +13,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: Medir
         run: |
-          (pip install -q --break-system-packages torch --index-url https://download.pytorch.org/whl/cpu && pip install -q --break-system-packages "transformers<5" sentencepiece protobuf "optimum-onnx[onnxruntime]") 2>&1 | tail -3
-          python3 tools/gramatica/exportar.py /tmp/gec 2>&1 | tail -6
-          python3 tools/gramatica/medir.py app /tmp/gec
+          ./tools/gramatica/preparar.sh
+          pip install -q --break-system-packages numpy onnxruntime sentencepiece
+          python3 tools/gramatica/medir.py app/build/downloads/grammar

@@ -214,5 +214,6 @@ Licencia MIT. Copyright (c) Microsoft Corporation. El texto de la licencia MIT e
 
 ==== ParlaLab IA (se instala aparte) ====
 Qwen3.5 (Alibaba Cloud), cuantizado por Unsloth: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+Unbabel/gec-t5_small, corrector gramatical (https://huggingface.co/Unbabel/gec-t5_small), convertido a ONNX y cuantizado para esta app: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
 OPUS-MT en-es (Universidad de Helsinki, Language Technology Research Group), convertido a ONNX por Xenova: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
 Diccionario inglés-español de WikDict (https://www.wikdict.com), con datos de Wiktionary: Creative Commons Attribution-ShareAlike, https://creativecommons.org/licenses/by-sa/4.0/. Se incluye sin modificar.

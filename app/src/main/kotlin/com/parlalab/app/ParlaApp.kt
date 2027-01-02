@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import com.parlalab.app.chat.AnkiDroid
 import com.parlalab.app.chat.LocalAi
+import com.parlalab.app.chat.LocalGrammar
 import com.parlalab.app.data.AppDatabase
 import com.parlalab.app.data.ChatDao
 import com.parlalab.app.data.ProgressRepository
@@ -49,6 +50,7 @@ class AppContainer(context: Context, recorder: VoiceRecorder? = null) {
     val chats: ChatDao = database.chats()
     val models = OfflineModels(context)
     val ai = LocalAi(context, chosen = { settings.settings.value.aiVariant }) { models.meanings() }
+    val grammar = LocalGrammar(context) { models.meanings() }
     val anki = AnkiDroid(context)
 
     private val focus = AudioFocus(context)

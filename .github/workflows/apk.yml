@@ -20,7 +20,10 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: app/build/downloads
-          key: vosk-small-en-0.15-whisper-small-en-q8
+          key: vosk-small-en-0.15-whisper-small-en-q8-gec-${{ hashFiles('tools/gramatica/exportar.py') }}
+          restore-keys: vosk-small-en-0.15-whisper-small-en-q8
+      - name: Corrector gramatical
+        run: ./tools/gramatica/preparar.sh
       - name: Pruebas del núcleo y APK
         run: ./gradlew :core:test :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4

@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -15,9 +17,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -29,6 +36,8 @@ import com.parlalab.app.ui.practice.MicLevel
 import com.parlalab.app.ui.practice.PermissionButton
 import com.parlalab.app.ui.practice.problemText
 import com.parlalab.core.chat.*
+import com.parlalab.core.grammar.GrammarReview
+import com.parlalab.core.grammar.TextPart
 import com.parlalab.core.speech.Problem
 
 @Composable
@@ -155,9 +164,10 @@ private fun Bubble(fromAi: Boolean, content: @Composable ColumnScope.() -> Unit)
     ) { Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp).width(IntrinsicSize.Max), content = content) }
 }
 
-/** Zona inferior: hablar o escribir. Lo dicho se envía solo al terminar de hablar. */
+/** Zona inferior: hablar o escribir. Si la respuesta tiene errores gramaticales, aquí se muestran antes de enviarla. */
 @Composable
 private fun Composer(view: ChatView, chat: ChatController, voice: Boolean) = Surface(color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp) {
+    var draft by rememberSaveable { mutableStateOf("") }
     Column(
         Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -181,20 +191,55 @@ private fun Composer(view: ChatView, chat: ChatController, voice: Boolean) = Sur
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 Text("Entendiendo tu voz…")
             }
+            ChatInput.CHECKING -> Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                Text("Revisando tu respuesta…")
+            }
+            ChatInput.REVIEWING -> view.review?.let { review ->
+                Review(review, playing = view.playing != null, onPlay = { if (view.playing != null) chat.stopPlaying() else chat.playText(review.corrected) })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { if (voice) chat.listen() else { draft = review.text; chat.discard() } }, Modifier.weight(1f)) {
+                        AppIcon(if (voice) R.drawable.ic_mic else R.drawable.ic_keyboard, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(if (voice) "Repetir" else "Corregir")
+                    }
+                    Button(onClick = chat::sendAnyway, Modifier.weight(1f)) {
+                        AppIcon(R.drawable.ic_send, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Enviar")
+                    }
+                }
+            }
             ChatInput.READY -> if (voice) Button(onClick = chat::listen, Modifier.fillMaxWidth(), enabled = view.canWrite) {
                 AppIcon(R.drawable.ic_mic, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text("Hablar")
-            } else TypedMessage(view, chat)
+            } else TypedMessage(draft, { draft = it }, view, chat)
         }
     }
 }
 
+/** Lo que se dijo, cómo sería correcto y por qué. */
 @Composable
-private fun TypedMessage(view: ChatView, chat: ChatController) {
-    var text by rememberSaveable { mutableStateOf("") }
+private fun Review(review: GrammarReview, playing: Boolean, onPlay: () -> Unit) = Column(
+    Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(6.dp)
+) {
+    Text(if (review.errors.size == 1) "Hay 1 error gramatical" else "Hay ${review.errors.size} errores gramaticales", style = MaterialTheme.typography.titleMedium)
+    Hint("Tu respuesta")
+    Text(marked(review.said, SpanStyle(color = meaning.bad, textDecoration = TextDecoration.LineThrough)))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Hint("Corregida")
+            Text(marked(review.better, SpanStyle(color = meaning.good, fontWeight = FontWeight.Bold)))
+        }
+        IconButton(onClick = onPlay) { if (playing) AppIcon(R.drawable.ic_pause, "Detener") else AppIcon(R.drawable.ic_volume, "Reproducir corrección") }
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    review.errors.forEach { Text("• ${it.explanation}", style = MaterialTheme.typography.bodyMedium) }
+}
+
+private fun marked(parts: List<TextPart>, style: SpanStyle) = buildAnnotatedString { parts.forEach { if (it.changed) withStyle(style) { append(it.text) } else append(it.text) } }
+
+@Composable
+private fun TypedMessage(text: String, onChange: (String) -> Unit, view: ChatView, chat: ChatController) {
     val ready = text.isNotBlank() && view.canWrite
-    fun send() { if (ready) { chat.send(text); text = "" } }
+    fun send() { if (ready) { chat.send(text); onChange("") } }
     OutlinedTextField(
-        text, { text = it }, Modifier.fillMaxWidth(), placeholder = { Text("Escribe en inglés") }, maxLines = 5, shape = RoundedCornerShape(24.dp),
+        text, onChange, Modifier.fillMaxWidth(), placeholder = { Text("Escribe en inglés") }, maxLines = 5, shape = RoundedCornerShape(24.dp),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { send() }),
         trailingIcon = { IconButton(onClick = ::send, enabled = ready) { AppIcon(R.drawable.ic_send, "Enviar") } }
     )

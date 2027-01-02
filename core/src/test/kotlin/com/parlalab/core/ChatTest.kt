@@ -1,6 +1,8 @@
 package com.parlalab.core
 
 import com.parlalab.core.chat.*
+import com.parlalab.core.grammar.GrammarError
+import com.parlalab.core.grammar.GrammarReview
 import com.parlalab.core.model.Accent
 import com.parlalab.core.model.Speed
 import com.parlalab.core.speech.*
@@ -26,6 +28,9 @@ class ChatTest {
         var speakMs = 5L
         var recording = false
         var speaking = false
+        /** Respuesta → corrección; lo demás está bien escrito. */
+        var errors = mapOf<String, String>()
+        var checkFails = false
 
         val chat = ChatController(
             scope, "travel", tense, history,
@@ -60,7 +65,8 @@ class ChatTest {
                 }
             },
             voice = ChatVoice({ Voice("v", "Voz 1", Accent.US) }, { Speed.NORMAL }),
-            readAnswers = { read }, save = { ai, text -> saved += ai to text; saved.size.toLong() }
+            readAnswers = { read },
+            check = { said -> if (checkFails) error("sin corrector"); errors[said]?.let { GrammarReview(said, it, emptyList(), emptyList(), listOf(GrammarError("go", "went", "pasado"))) } }, save = { ai, text -> saved += ai to text; saved.size.toLong() }
         )
 
         suspend fun until(what: String, test: (ChatView) -> Boolean): ChatView = withTimeoutOrNull(2_000) { chat.view.first(test) } ?: throw AssertionError("$what: ${chat.view.value}")
@@ -77,6 +83,24 @@ class ChatTest {
         assertEquals(listOf("I love Cusco", "Great! Did you like it?"), end.messages.drop(1).map { it.text })
         assertEquals(listOf(true, false, true), w.saved.map { it.first })
         assertEquals(ChatInput.READY, end.input)
+    }
+
+    @Test fun `con errores se puede repetir o enviar`() = test {
+        val w = World(this, listOf(ChatMessage(1, true, "Hi?"))).apply {
+            errors = mapOf("I go yesterday" to "I went yesterday", "He go" to "He goes"); heard.addAll(listOf("I go yesterday", "I went yesterday")); answers.addAll(listOf("Nice! Why?", "Ok?", "Yes?"))
+        }
+        // Por voz: muestra los errores, se repite y, ya sin errores, se envía sola
+        w.chat.listen(); val v = w.until("errores") { it.input == ChatInput.REVIEWING }
+        assertEquals("I went yesterday", v.review!!.corrected); assertEquals(1, v.messages.size); assertTrue(w.saved.isEmpty())
+        w.chat.playText(v.review!!.corrected); w.until("se puede oír la corrección") { it.playing != null }
+        w.chat.silence(); assertEquals("salir un momento no pierde la revisión", ChatInput.REVIEWING, w.chat.view.value.input)
+        w.chat.listen(); assertEquals(listOf("I went yesterday", "Nice! Why?"), w.until("respuesta") { it.messages.size == 3 }.messages.drop(1).map { it.text })
+        // Por texto: se envía con sus errores
+        w.chat.send("He go"); w.until("errores") { it.input == ChatInput.REVIEWING }; w.chat.sendAnyway()
+        val end = w.until("enviado") { it.messages.size == 5 }; assertEquals("He go", end.messages[3].text); assertNull(end.review); assertEquals(ChatInput.READY, end.input)
+        w.chat.send("He go"); w.until("errores") { it.input == ChatInput.REVIEWING }; w.chat.discard(); assertNull(w.chat.view.value.review); delay(20); assertEquals(5, w.chat.view.value.messages.size)
+        // Si el corrector falla, la conversación sigue
+        w.checkFails = true; w.chat.send("He go"); w.until("sin corrector") { it.messages.size == 7 }
     }
 
     @Test fun `cancelar o no entender no envia nada`() = test {
@@ -186,6 +210,7 @@ class ChatTest {
         val sp = SentencePiece(model)
         assertEquals(listOf("▁the", "▁deadline", "s"), sp.split("  the   deadlines "))
         assertEquals(listOf("▁", "ñ", "s"), sp.split("ñs")); assertEquals(emptyList<String>(), sp.split(" "))
+        assertEquals(0, sp.ids["<unk>"]); assertEquals(4, sp.ids["▁deadline"])
         assertEquals("the deadlines", SentencePiece.join(listOf("▁the", "▁deadline", "s")))
     }
 

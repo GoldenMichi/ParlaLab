@@ -1,6 +1,6 @@
 package com.parlalab.core.translate
 
-/** Red neuronal de traducción (Marian). Implementada en la app con ONNX Runtime. */
+/** Red neuronal que reescribe un texto: la traducción (Marian) o la corrección gramatical (T5). Implementada en la app con ONNX Runtime. */
 interface TranslationNetwork {
     /** Lee la frase de origen y prepara [Decoding]. */
     fun <T> translate(source: LongArray, block: (Decoding) -> T): T
@@ -11,7 +11,7 @@ interface TranslationNetwork {
     }
 }
 
-/** Traduce del inglés al español eligiendo en cada paso la pieza más probable. */
+/** Reescribe un texto eligiendo en cada paso la pieza más probable. */
 class Translator(private val pieces: SentencePiece, private val ids: Map<String, Int>, private val network: TranslationNetwork) {
     private val words = arrayOfNulls<String>(ids.values.max() + 1).also { table -> ids.forEach { (piece, id) -> table[id] = piece } }
     private val end = ids.getValue("</s>")

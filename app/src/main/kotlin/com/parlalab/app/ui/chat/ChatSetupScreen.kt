@@ -54,7 +54,7 @@ fun ChatSetupScreen(model: ChatSetupViewModel, onBack: () -> Unit, onOpen: (Long
                 }
             }
             item {
-                TextOrAudio("Diálogo del usuario", settings.chatVoice, "Escribes tus mensajes", "Hablas y tu mensaje se envía al terminar") { v -> model.updateSettings { it.copy(chatVoice = v) } }
+                TextOrAudio("Diálogo del usuario", settings.chatVoice, "Escribes; si hay errores gramaticales, puedes corregirlos antes de enviar", "Hablas; si hay errores gramaticales, puedes repetir antes de enviar") { v -> model.updateSettings { it.copy(chatVoice = v) } }
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

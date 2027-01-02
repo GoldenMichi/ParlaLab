@@ -1,5 +1,6 @@
 package com.parlalab.core.chat
 
+import com.parlalab.core.grammar.GrammarReview
 import com.parlalab.core.model.Speed
 import com.parlalab.core.speech.PracticeException
 import com.parlalab.core.speech.Problem
@@ -19,7 +20,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Qué pasa en la zona donde el usuario responde. */
-enum class ChatInput { READY, LISTENING, UNDERSTANDING }
+enum class ChatInput { READY, LISTENING, UNDERSTANDING, CHECKING, REVIEWING }
 
 /** Texto que suena: el de un mensaje ([messageId]) o uno suelto, como una selección. */
 data class Playing(val messageId: Long?, val spoken: IntRange? = null)
@@ -30,6 +31,8 @@ data class ChatView(
     val answering: String? = null,
     val input: ChatInput = ChatInput.READY,
     val micLevel: Float = 0f,
+    /** Errores de la respuesta que aún no se envía. */
+    val review: GrammarReview? = null,
     val playing: Playing? = null,
     val problem: Problem? = null,
     val problemDetail: String? = null,
@@ -42,14 +45,17 @@ data class ChatView(
 class ChatVoice(val voice: suspend () -> Voice?, val speed: () -> Speed)
 
 /**
- * Conversación con la IA. Lo dicho por voz se envía en cuanto se entiende.
+ * Conversación con la IA. Cada respuesta se revisa antes de enviarla: si tiene errores
+ * gramaticales se muestran y el usuario decide si la repite o la envía; si no, se envía sola.
  * [save] guarda cada mensaje y devuelve su identificador.
  */
 class ChatController(
     private val scope: CoroutineScope, private val topic: String, /** Tiempo de cada pregunta de la IA, según cuántas lleva hechas. */ private val tense: (Int) -> Tense?, history: List<ChatMessage>, private val model: suspend () -> ChatModel,
     private val recorder: VoiceRecorder, private val stt: SpeechToTextEngine, private val tts: TextToSpeechEngine, private val voice: ChatVoice,
     /** Leer en voz alta cada respuesta mientras se escribe. */
-    private val readAnswers: () -> Boolean, private val save: suspend (fromAi: Boolean, text: String) -> Long
+    private val readAnswers: () -> Boolean,
+    /** Errores gramaticales de una respuesta; null si no tiene. */
+    private val check: suspend (String) -> GrammarReview?, private val save: suspend (fromAi: Boolean, text: String) -> Long
 ) {
     private val _view = MutableStateFlow(ChatView(messages = history))
     val view: StateFlow<ChatView> = _view.asStateFlow()
@@ -57,6 +63,7 @@ class ChatController(
     private var answerJob: Job? = null
     /** El micrófono y el altavoz nunca funcionan a la vez. */
     private var audioJob: Job? = null
+    private var checkJob: Job? = null
 
     /** La IA abre la conversación, o contesta si quedó un mensaje sin respuesta. */
     fun start() {
@@ -72,11 +79,29 @@ class ChatController(
         }
     }
 
+    /** Revisa la respuesta y, si no tiene errores, la envía. */
     fun send(text: String) {
         val message = text.trim()
-        if (message.isEmpty() || !_view.value.canWrite || answerJob?.isActive == true) return
+        if (message.isEmpty() || !_view.value.canWrite || answerJob?.isActive == true || checkJob?.isActive == true) return
         stopAudio()
-        _view.update { it.copy(input = ChatInput.READY, problem = null, answering = "") }
+        _view.update { it.copy(input = ChatInput.CHECKING, problem = null, review = null) }
+        checkJob = scope.launch {
+            val review = try {
+                check(message)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null // Sin corrector se puede conversar igual
+            }
+            if (review == null) deliver(message) else _view.update { it.copy(input = ChatInput.REVIEWING, review = review) }
+        }
+    }
+
+    /** Envía la respuesta tal como está, con sus errores. */
+    fun sendAnyway() { if (_view.value.input == ChatInput.REVIEWING) _view.value.review?.let { stopAudio(); deliver(it.text) } }
+
+    private fun deliver(message: String) {
+        _view.update { it.copy(input = ChatInput.READY, review = null, problem = null, answering = "") }
         answerJob = scope.launch {
             val id = save(false, message)
             _view.update { it.copy(messages = it.messages + ChatMessage(id, false, message)) }
@@ -146,10 +171,11 @@ class ChatController(
 
     // ---- Voz ----
 
+    /** Graba una respuesta; con una en revisión, la repite. */
     fun listen() {
-        if (!_view.value.canWrite) return
+        if (!_view.value.canWrite || _view.value.input == ChatInput.CHECKING) return
         audio {
-            _view.update { it.copy(input = ChatInput.LISTENING, micLevel = 0f, problem = null) }
+            _view.update { it.copy(input = ChatInput.LISTENING, micLevel = 0f, review = null, problem = null) }
             val recording = recorder.record { level -> _view.update { it.copy(micLevel = level) } }
             _view.update { it.copy(input = ChatInput.UNDERSTANDING, micLevel = 0f) }
             val heard = stt.transcribe(recording).best.trim()
@@ -160,10 +186,11 @@ class ChatController(
 
     fun finishSpeaking() = recorder.finish()
 
-    /** Deja de grabar sin enviar nada. */
+    /** Deja de grabar, o descarta la respuesta en revisión, sin enviar nada. */
     fun discard() {
         stopAudio()
-        _view.update { it.copy(input = ChatInput.READY, micLevel = 0f, problem = null) }
+        checkJob?.cancel()
+        _view.update { it.copy(input = ChatInput.READY, micLevel = 0f, review = null, problem = null) }
     }
 
     fun dismissProblem() = _view.update { it.copy(problem = null, problemDetail = null) }
@@ -180,7 +207,7 @@ class ChatController(
 
     private fun speak(text: String, id: Long?) {
         // Escuchar un mensaje no debe tirar lo que se está diciendo.
-        if (_view.value.input != ChatInput.READY) return
+        if (_view.value.input == ChatInput.LISTENING || _view.value.input == ChatInput.UNDERSTANDING) return
         audio { say(text) { range -> Playing(id, range) } }
     }
 
@@ -197,7 +224,7 @@ class ChatController(
             try {
                 block()
             } catch (e: PracticeException) {
-                _view.update { it.copy(input = ChatInput.READY, problem = e.problem, problemDetail = e.detail) }
+                _view.update { it.copy(input = it.input.withoutVoice(), problem = e.problem, problemDetail = e.detail) }
             } finally {
                 _view.update { it.copy(playing = null, micLevel = 0f) }
             }
@@ -209,6 +236,9 @@ class ChatController(
     /** Al salir de la pantalla: calla y deja de grabar. La respuesta en curso continúa. */
     fun silence() {
         stopAudio()
-        _view.update { it.copy(input = ChatInput.READY, micLevel = 0f) }
+        _view.update { it.copy(input = it.input.withoutVoice(), micLevel = 0f) }
     }
+
+    /** Si el micrófono se detiene, una respuesta en revisión sigue ahí. */
+    private fun ChatInput.withoutVoice() = if (this == ChatInput.CHECKING || this == ChatInput.REVIEWING) this else ChatInput.READY
 }

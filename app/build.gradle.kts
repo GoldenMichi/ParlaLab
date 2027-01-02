@@ -16,8 +16,8 @@ android {
         applicationId = "com.parlalab.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "1.10"
+        versionCode = 12
+        versionName = "1.11"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         externalNativeBuild { cmake { arguments += "-DANDROID_STL=c++_static" } }
@@ -51,6 +51,9 @@ android {
     packaging { jniLibs { excludes += "lib/armeabi-v7a/libonnxruntime*.so" } }
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("speech-model"))
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("whisper-model"))
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("grammar-model"))
+    // Las frases con que se mide el corrector
+    sourceSets["androidTest"].assets.srcDirs("src/androidTest/assets", rootProject.file("tools/gramatica"))
 }
 
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
@@ -136,4 +139,14 @@ val downloadWhisperModel by tasks.registering {
         cached.copyTo(output.get().asFile, overwrite = true)
     }
 }
-tasks.named("preBuild") { dependsOn(downloadSpeechModel, downloadWhisperModel) }
+
+/** Corrector gramatical (Apache 2.0, 95 MB). Su autor no lo publica en el formato de la app: lo convierte tools/gramatica/exportar.py. */
+val copyGrammarModel by tasks.registering(Copy::class) {
+    val converted = layout.buildDirectory.dir("downloads/grammar")
+    from(converted) { include("encoder.bin", "decoder.bin", "pieces.spm") }
+    into(layout.buildDirectory.dir("grammar-model/grammar"))
+    doFirst {
+        check(converted.get().file("decoder.bin").asFile.exists()) { "Falta convertir el corrector: python3 tools/gramatica/exportar.py app/build/downloads/grammar" }
+    }
+}
+tasks.named("preBuild") { dependsOn(downloadSpeechModel, downloadWhisperModel, copyGrammarModel) }
