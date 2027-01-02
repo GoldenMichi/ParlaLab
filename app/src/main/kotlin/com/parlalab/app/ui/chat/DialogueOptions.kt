@@ -63,7 +63,7 @@ fun TensePicker(choice: TenseChoice, onChange: (TenseChoice) -> Unit) = Column(v
     SectionTitle("Tiempo gramatical")
     ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }) {
         OutlinedTextField(
-            choice.label, {}, Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable), readOnly = true, label = { Text("La IA preguntará en") },
+            choice.label, {}, Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable), readOnly = true, label = { Text("Tiempo de las preguntas") },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) }
         )
         ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
