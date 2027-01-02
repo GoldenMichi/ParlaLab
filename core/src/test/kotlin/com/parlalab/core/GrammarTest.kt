@@ -49,6 +49,13 @@ class GrammarTest {
         assertEquals("She likes the ceviche.", mixed.corrected); assertEquals(1, mixed.errors.size)
     }
 
+    @Test fun `errores tipicos que el modelo no ve`() {
+        fun fixed(said: String) = runBlocking { GrammarChecker({ it }) { meanings }.check(said)?.corrected }
+        assertEquals("What does this word mean?", fixed("What means this word?")); assertEquals("What does spicy mean", fixed("what means spicy"))
+        assertEquals("Can you help me?", fixed("Do you can help me?")); assertEquals("When I was a child I played football.", fixed("When I was child I played football."))
+        listOf("I know what it means.", "Do you know if you can go?", "When I was a child I played.").forEach { assertNull(it, fixed(it)) }
+    }
+
     @Test fun `marca lo que cambia en cada version`() {
         val answers = mapOf("She like tea." to "She likes tea.", "Where you live?" to "Where do you live?", "I am fine." to "I am fine.")
         val r = runBlocking { GrammarChecker({ answers.getValue(it) }) { meanings }.check("She like tea. I am fine. Where you live?")!! }

@@ -22,11 +22,14 @@ class GrammarChecker(private val rewrite: suspend (String) -> String, private va
     /** null si no hay nada que corregir. */
     suspend fun check(text: String): GrammarReview? {
         val meanings = words()
-        val reviews = sentencesOf(text).map { sentence -> if (isEnglish(sentence, meanings)) compare(sentence, rewrite(sentence), meanings) else same(sentence) }
+        val reviews = sentencesOf(text).map { sentence -> if (isEnglish(sentence, meanings)) compare(sentence, rewrite(fixCommon(sentence)), meanings) else same(sentence) }
         if (reviews.all { it.errors.isEmpty() }) return null
         fun join(parts: (GrammarReview) -> List<TextPart>) = reviews.flatMapIndexed { i, r -> if (i == 0) parts(r) else listOf(TextPart(" ", false)) + parts(r) }
         return GrammarReview(text, reviews.joinToString(" ") { it.corrected }, join { it.said }, join { it.better }, reviews.flatMap { it.errors })
     }
+
+    /** Errores muy comunes al traducir del español que el modelo no ve. */
+    private fun fixCommon(sentence: String) = common.fold(sentence) { text, (wrong, right) -> wrong.replace(text, right) }
 
     private fun same(sentence: String) = GrammarReview(sentence, sentence, listOf(TextPart(sentence, false)), listOf(TextPart(sentence, false)), emptyList())
 
@@ -138,5 +141,13 @@ class GrammarChecker(private val rewrite: suspend (String) -> String, private va
         for (c in changes) { add(c.first, false); add(c.last + 1, true) }
         add(words.size, false)
         return out
+    }
+
+    private companion object {
+        val common = listOf(
+            Regex("\\bwhat means (.+?)(?=\\?|\\.|$)", RegexOption.IGNORE_CASE) to "What does $1 mean",
+            Regex("\\bdo you can\\b", RegexOption.IGNORE_CASE) to "Can you",
+            Regex("\\b(when (?:i|he|she) was) (child|kid|teenager|student|baby)\\b", RegexOption.IGNORE_CASE) to "$1 a $2"
+        )
     }
 }
