@@ -22,7 +22,7 @@ public:
      * [on_text] recibe la respuesta acumulada, siempre con caracteres UTF-8 completos; devuelve false para terminar ahí.
      * Devuelve false si falló; una cancelación no es un fallo.
      */
-    bool generate(const std::string &prompt, int max_tokens, int threads, std::string &out, const std::function<bool(const std::string &)> &on_text);
+    bool generate(const std::string &prompt, int max_tokens, int threads, std::string &out, const std::function<bool(const std::string &)> &on_text, bool exact = false);
 
     /** Lee [text] por adelantado, para que la respuesta empiece antes. Con [keep] se guarda como punto de partida de las conversaciones. */
     bool prepare(const std::string &text, int threads, bool keep);
